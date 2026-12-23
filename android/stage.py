@@ -25,6 +25,7 @@ SHARED_MODULES = (
     "filenames.py",
     "formats.py",
     "i18n.py",
+    "instagram_stories.py",
     "logic.py",
     "media_tools.py",
     "playlist.py",

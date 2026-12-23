@@ -21,3 +21,13 @@ All `yt_dlp.YoutubeDL` instances are built from `logic.base_ydl_options()`.
   but the entry errors are still logged, and when the whole lookup fails the
   returned `{'error', 'error_type'}` carries yt-dlp's real reason.
 
+## Instagram stories
+
+yt-dlp's story extractor relies on an Instagram request that no longer
+answers, and then says "You need to log in" even to signed-in accounts
+([yt-dlp #17755](https://github.com/yt-dlp/yt-dlp/issues/17755)).
+`instagram_stories.py` reads the stories from the story page's own data first
+and leaves the link to yt-dlp when the page has none. A sign-in is still
+needed. A link to one story downloads that story; a link to an account's
+stories or a highlight lists its videos. Photo stories and expired stories
+are reported as such.

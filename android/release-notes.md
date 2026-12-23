@@ -1,6 +1,11 @@
-**Orbida for Android**, version 1.2.4 (64-bit ARM phones, Android 7 or newer). Not on Google Play; Android's Play Protect may scan it when it is installed.
+**Orbida for Android**, version 1.2.5 (64-bit ARM phones, Android 7 or newer). Not on Google Play; Android's Play Protect may scan it when it is installed.
 
 Coming from an Android preview (UniversalDownloader or Orbida 0.x)? Uninstall it once: 1.0 has a new app id and signing key. From 1.0 on, the app updates itself (Settings › About › Check for updates).
+
+**New in 1.2.5**
+- Instagram stories download again (sign in under Settings › Instagram): one story, or an account's stories and highlights as a list. Photo stories cannot be downloaded.
+- When a link cannot be read, the reason is shown once and in your language.
+- yt-dlp 2026.12.12.
 
 **New in 1.2.4**
 - Notification buttons: Pause/Resume and Cancel while downloading, Open when finished.

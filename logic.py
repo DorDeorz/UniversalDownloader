@@ -14,6 +14,7 @@ from yt_dlp.postprocessor.sponsorblock import SponsorBlockPP
 import browser_cookies
 import filenames
 import formats
+import instagram_stories
 import media_tools
 import playlist
 import resume
@@ -22,6 +23,8 @@ from results import ItemResult, ItemStatus, probe_output, verify_output
 
 _log = logging.getLogger(__name__)
 _log.addHandler(logging.NullHandler())
+
+instagram_stories.install()
 
 
 class YtDlpLogger:
@@ -1176,6 +1179,9 @@ REDDIT_SIGN_IN_MISSING = ('Reddit shows this post only to signed-in accounts. Si
 SIGN_IN_OFF = ('{site} shows this only to signed-in accounts. Turn on the browser sign-in in Settings, '
                'then try again')
 SIGN_IN_MISSING = '{site} shows this only to signed-in accounts. Sign in to {site} in Firefox or Zen, then try again'
+# Signed in and still refused (yt-dlp's own words go to the log).
+SIGN_IN_REFUSED = ('{site} refused this although you are signed in. The sign-in may have expired (sign out and in '
+                   'again), or your account may not be allowed to see it')
 
 # yt-dlp's extractor tags and the words of a sign-in refusal on each site.
 _SIGN_IN_REFUSALS = (
@@ -1209,12 +1215,15 @@ def sign_in_offer(message):
 
 def explain_site_error(message):
     """Replace yt-dlp's command-line advice for a sign-in refusal with what to do in the app."""
+    for text in instagram_stories.MESSAGES:
+        if text in str(message):
+            return text  # without yt-dlp's "[instagram:story] <number>: "
     site = sign_in_site(message)
     if site is None:
         return message
     _log.warning("%s refused without sign-in: %s", site, message)
     if _reddit_sign_in is not None and _reddit_sign_in.signed_in(site):
-        return message  # signed in and still refused: keep yt-dlp's reason
+        return SIGN_IN_REFUSED.format(site=site)
     if site == 'Reddit':
         return REDDIT_SIGN_IN_OFF if _reddit_sign_in is None else REDDIT_SIGN_IN_MISSING
     return (SIGN_IN_OFF if _reddit_sign_in is None else SIGN_IN_MISSING).format(site=site)

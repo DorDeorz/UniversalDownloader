@@ -472,7 +472,8 @@ def probe(*_):
     result["reddit_row"] = any(r.headline == app.t("reddit_login.sign_in") for r in rows)
     result["instagram_row"] = any(r.headline == app.t("signin.sign_in", site="Instagram") for r in rows)
     app._on_analysis_failed(main.logic.REDDIT_SIGN_IN_OFF)  # off Android: no sign-in dialog
-    result["reddit_message"] = app.ids.media_title.text
+    result["reddit_message"] = app.ids.error_card.ids.error_text.text
+    result["reddit_media_card"] = app.ids.media_title.text  # short: the reason stands once, in the error card
     observers = len(Window.get_property_observers("mouse_pos"))
     theme.dispatch("on_release")  # opens the choice dialog
     dialog = [w for w in Window.children if type(w).__name__ == "MDDialog"][0]
@@ -560,6 +561,7 @@ def test_settings_choice_updates_its_row_in_place(tmp_path):
     assert result["wifi_resumed"] is False and result["user_pause_kept"] is True
     assert result["pause_hidden"] == [0, True]
     assert "Reddit" in result["reddit_message"] and "--cookies" not in result["reddit_message"]
+    assert result["reddit_media_card"] == i18n.tr("link.nothing_title")
 
 
 # --- staging ------------------------------------------------------------------------
@@ -919,7 +921,7 @@ def test_reddit_refusal_points_to_the_sign_in_unless_signed_in():
     try:
         assert logic.explain_site_error(message) == logic.REDDIT_SIGN_IN_OFF
         logic.set_reddit_sign_in(browser_cookies.AppSignIn())
-        assert logic.explain_site_error(message) == message
+        assert logic.explain_site_error(message) == logic.SIGN_IN_REFUSED.format(site="Reddit")
         assert "cookiesfrombrowser" not in logic.base_ydl_options()  # the cookie file carries them
     finally:
         logic.set_reddit_sign_in(None)
@@ -950,7 +952,7 @@ def test_an_instagram_refusal_points_to_the_in_app_sign_in():
         logic.set_reddit_sign_in(browser_cookies.AppSignIn(["Reddit"]))  # signed in to Reddit only
         assert logic.sign_in_offer(logic.explain_site_error(message)) == "Instagram"
         logic.set_reddit_sign_in(browser_cookies.AppSignIn(["Reddit", "Instagram"]))
-        assert logic.explain_site_error(message) == message
+        assert logic.explain_site_error(message) == logic.SIGN_IN_REFUSED.format(site="Instagram")
     finally:
         logic.set_reddit_sign_in(None)
     for key in ("signin.needed", "signin.not_here", "signin.ask_body", "signin.sign_in", "signin.signed_in",

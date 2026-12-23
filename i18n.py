@@ -135,11 +135,11 @@ def tr_label(key):
 
 
 # Messages from another module that name a value, as the keys whose English
-# text they are (logic.SIGN_IN_OFF and SIGN_IN_MISSING, filenames.FOLDER_TOO_LONG,
+# text they are (logic.SIGN_IN_OFF, SIGN_IN_MISSING and SIGN_IN_REFUSED, filenames.FOLDER_TOO_LONG,
 # logic.explain_format_error, results.verify_output and the trim checks).
-MESSAGE_TEMPLATES = ("signin.off", "signin.missing", "folder.too_long", "error.no_quality", "error.output_empty",
-                     "error.output_missing", "trim.invalid_format", "trim.invalid_60", "trim.start_beyond",
-                     "trim.end_beyond", "trim.start_after_end")
+MESSAGE_TEMPLATES = ("signin.off", "signin.missing", "signin.refused", "folder.too_long", "error.no_quality",
+                     "error.output_empty", "error.output_missing", "trim.invalid_format", "trim.invalid_60",
+                     "trim.start_beyond", "trim.end_beyond", "trim.start_after_end")
 
 # yt-dlp's (and the network's) refusals, by words they contain, and the key
 # of what each means for the user. The first match wins, so the more

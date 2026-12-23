@@ -1,15 +1,28 @@
-**Orbida 1.2.4** continues a failed download where it stopped, checks
-every finished file, saves subtitles in several languages, and reworks the
-Download, History and Settings pages of both apps. This release holds both
+**Orbida 1.2.5** downloads Instagram stories again. This release holds both
 apps and the Firefox add-on:
 
-- **Windows:** `Orbida-Setup-1.2.4.exe`, for Windows 10 or 11 (64-bit).
-- **Android:** `Orbida-1.2.4.apk`, for 64-bit ARM phones with Android 7 or newer.
-- **Firefox:** `Orbida-Firefox-1.2.4.xpi`, the browser extension signed by Mozilla.
+- **Windows:** `Orbida-Setup-1.2.5.exe`, for Windows 10 or 11 (64-bit).
+- **Android:** `Orbida-1.2.5.apk`, for 64-bit ARM phones with Android 7 or newer.
+- **Firefox:** `Orbida-Firefox-1.2.5.xpi`, the browser extension signed by Mozilla.
 
 Orbida 1.0 updates itself to this version: on Windows click **Update to
-1.2.4** in the top bar; on Android open Settings › About › Check for
+1.2.5** in the top bar; on Android open Settings › About › Check for
 updates.
+
+## New in 1.2.5
+
+**Both apps:**
+- **Instagram stories.** Story links failed with "You need to log in" even
+  with a sign-in. Orbida now reads them from the story page. A link to one
+  story downloads that story; an account's stories or a highlight open as a
+  list. An Instagram sign-in is still needed, and photo stories cannot be
+  downloaded.
+- A story that has expired or is a photo says so, and a site that refuses
+  although you are signed in is explained in your language.
+- yt-dlp 2026.12.12.
+
+**Android:**
+- When a link cannot be read, the reason is shown once instead of twice.
 
 ## New in 1.2.4
 

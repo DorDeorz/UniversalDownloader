@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.2.5",
+    "date": "2026-12-23",
+    "en": [
+      "Instagram stories download again (sign in under Settings › Instagram): one story, or an account's stories and highlights as a list.",
+      "When a link cannot be read, the reason is shown once and in your language."
+    ],
+    "tr": [
+      "Instagram hikâyeleri yeniden indiriliyor (Ayarlar › Instagram'dan giriş yap): tek hikâye ya da bir hesabın hikâyeleri ve öne çıkanları liste olarak.",
+      "Bir bağlantı okunamayınca nedeni bir kez ve senin dilinde gösterilir."
+    ]
+  },
+  {
     "version": "1.2.4",
     "date": "2026-10-22",
     "en": [

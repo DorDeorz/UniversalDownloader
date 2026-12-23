@@ -1424,7 +1424,8 @@ class UniversalDownloaderApp(MDApp):
             reason = analysis.skipped[0].skip_reason if analysis.skipped else None
             text = (self.tr("link.nothing_reason", reason=i18n.tr_message(reason)) if reason
                     else self.tr("link.nothing"))
-            self._show_media(text, "", "alert-circle-outline")
+            # The error card says why; the media card only that there is nothing here.
+            self._show_media(self.tr("link.nothing_title"), "", "alert-circle-outline")
             self.show_error(text)
         self.ids.btn_download.disabled = not self.chosen
         self.announce(self.ids.media_title.text)
@@ -1477,7 +1478,7 @@ class UniversalDownloaderApp(MDApp):
             message = self.t("signin.needed", site=site.name)  # the in-app sign-in, not the browser's
         elif needs:
             message = self.t("signin.not_here", site=needs)
-        self._show_media(self.tr("link.nothing_reason", reason=i18n.tr_message(message)), "", "alert-circle-outline")
+        self._show_media(self.tr("link.nothing_title"), "", "alert-circle-outline")  # the error card says why
         self.show_error(i18n.tr_message(message))
         self.log(i18n.tr_message(message))
         if self._from_queue:

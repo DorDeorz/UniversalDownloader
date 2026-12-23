@@ -175,7 +175,7 @@ def test_the_sign_in_error_says_what_to_do_in_the_app(tmp_path):
     logic.set_reddit_sign_in(sign_in)
     assert logic.explain_site_error(message) == logic.REDDIT_SIGN_IN_MISSING
     logic.set_reddit_sign_in(browser_cookies.AppSignIn())
-    assert logic.explain_site_error(message) == message  # signed in and still refused: yt-dlp's words
+    assert logic.explain_site_error(message) == logic.SIGN_IN_REFUSED.format(site="Reddit")
     assert logic.explain_site_error("[YouTube] abc: Private video") == "[YouTube] abc: Private video"
 
 
@@ -196,7 +196,7 @@ def test_instagram_and_age_restricted_videos_say_what_to_do(tmp_path):
     sign_in.refresh()
     logic.set_reddit_sign_in(sign_in)
     assert logic.explain_site_error(instagram) == logic.SIGN_IN_MISSING.format(site="Instagram")
-    assert logic.explain_site_error(age) == age  # signed in and still refused: yt-dlp's words
+    assert logic.explain_site_error(age) == logic.SIGN_IN_REFUSED.format(site="YouTube")
 
 
 class RefusingYoutubeDL:
@@ -226,12 +226,13 @@ def test_the_messages_are_translated():
         for message in (logic.REDDIT_SIGN_IN_OFF, logic.REDDIT_SIGN_IN_MISSING):
             assert i18n.tr_message(message) != message
             assert "Reddit" in i18n.tr_message(message)
-        for template in (logic.SIGN_IN_OFF, logic.SIGN_IN_MISSING):
+        for template in (logic.SIGN_IN_OFF, logic.SIGN_IN_MISSING, logic.SIGN_IN_REFUSED):
             message = template.format(site="Instagram")
             assert i18n.tr_message(message) != message and "Instagram" in i18n.tr_message(message)
         # The English templates are the catalog's, so the message is found again.
         assert logic.SIGN_IN_OFF == i18n.load_catalog("en")["signin.off"]
         assert logic.SIGN_IN_MISSING == i18n.load_catalog("en")["signin.missing"]
+        assert logic.SIGN_IN_REFUSED == i18n.load_catalog("en")["signin.refused"]
     finally:
         i18n.set_language("en")
 

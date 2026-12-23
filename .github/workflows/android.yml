@@ -126,6 +126,11 @@ jobs:
           sudo apt-get install -y -q autoconf automake libtool libltdl-dev pkg-config zlib1g-dev \
             libncurses-dev libffi-dev libssl-dev cmake unzip zip
           python -m pip install "buildozer==$BUILDOZER_VERSION" "python-for-android==$P4A_VERSION" cython setuptools
+          # buildozer installs the newest build-tools listed, and asks for a release
+          # candidate as "38.0.0rc2", a name the SDK does not have: leave those out.
+          target=$(python -c "import buildozer.targets.android as t; print(t.__file__)")
+          sed -i 's/sorted(available_v_build_tools)\[-1\]/max(v for v in available_v_build_tools if not v.is_prerelease)/' "$target"
+          grep -q "not v.is_prerelease" "$target"
           # buildozer wants a python-for-android source folder; use the pinned release.
           python -m pip download --no-deps "python-for-android==$P4A_VERSION" -d "$RUNNER_TEMP/p4a-wheel"
           unzip -q "$RUNNER_TEMP"/p4a-wheel/*.whl -d "$RUNNER_TEMP/p4a"

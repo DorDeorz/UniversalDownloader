@@ -67,6 +67,9 @@ class Settings:
     skipped_version: str = ""    # the update the user chose to skip
     window_geometry: str = ""    # "WxH+X+Y" of the main window when it last closed
     onboarded: bool = False      # the first-run tips were shown
+    phone_access: bool = False   # serve the page phones download through (phone_server.py)
+    phone_token: str = ""        # the secret in that page's address
+    phone_port: int = 8765
 
     def normalized(self, default_folder):
         """A copy with every value valid for the current version."""
@@ -88,11 +91,14 @@ class Settings:
         subtitle_format = self.subtitle_format if self.subtitle_format in SUBTITLE_FORMATS else "srt"
         channel = self.update_channel if self.update_channel in UPDATE_CHANNELS else "stable"
         categories = ",".join(formats.sponsorblock_categories(self.sponsorblock_categories))
+        token = self.phone_token if re.fullmatch(r"[\w-]{16,}", self.phone_token, re.ASCII) else ""
+        port = self.phone_port if 1024 <= self.phone_port <= 65000 else 8765
         geometry = self.window_geometry if re.fullmatch(r"\d+x\d+[+-]-?\d+[+-]-?\d+", self.window_geometry) else ""
         return replace(self, download_folder=folder, mode=mode, format=fmt, quality=quality, theme=theme,
                        text_size=text_size, language=language, accent=accent, fragments=fragments,
                        speed_limit=speed_limit, proxy=proxy, subtitle_format=subtitle_format,
-                       update_channel=channel, sponsorblock_categories=categories, window_geometry=geometry)
+                       update_channel=channel, sponsorblock_categories=categories, window_geometry=geometry,
+                       phone_token=token, phone_port=port)
 
     @property
     def clipboard(self):

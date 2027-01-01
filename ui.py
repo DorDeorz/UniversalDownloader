@@ -12,6 +12,7 @@ import webbrowser
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
+import segno
 from customtkinter.windows.widgets.core_widget_classes import CTkBaseClass
 
 import app_setup
@@ -24,6 +25,7 @@ import formats
 import i18n
 import logic
 import media_tools
+import phone_server
 import playlist
 import settings as settings_store
 import tray
@@ -1786,6 +1788,117 @@ class ExtensionDialog(ctk.CTkToplevel):
         self.lbl_note.configure(text=tr("extension.copied"))
 
 
+class PhoneDialog(ctk.CTkToplevel):
+    """Turns the phone page on and shows its address as a QR code (phone_server.py)."""
+
+    QR_SIZE = 232  # pixels at Normal text size
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.app = app
+        self.title(tr("phone.title"))
+        self.configure(fg_color=BG)
+        self.transient(app)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
+        ctk.CTkLabel(self, text=tr("phone.title"), font=font(17, "bold"), text_color=TEXT,
+                     anchor="w").grid(row=0, column=0, sticky="ew", padx=20, pady=(18, 8))
+        self.sw_on = switch(self, tr("phone.switch"), self._toggle)
+        self.sw_on.grid(row=1, column=0, sticky="w", padx=20, pady=(0, 10))
+        body = card(self)
+        body.grid(row=2, column=0, sticky="nsew", padx=20)
+        body.grid_columnconfigure(0, weight=1)
+        self.qr = tkinter.Label(body, borderwidth=0, highlightthickness=0, background="#ffffff")
+        self.lbl_scan = ctk.CTkLabel(body, text="", font=font(13), text_color=TEXT, justify="center", wraplength=440)
+        self.lbl_scan.grid(row=1, column=0, sticky="ew", padx=16, pady=(14, 4))
+        # The PC can have several addresses (Wi-Fi, Tailscale, virtual networks).
+        self.cmb_address = option_menu(body, [""], lambda _v: self._show_code(), width=200, label=str)
+        self.ent_address = ctk.CTkEntry(body, font=font(12), fg_color=FIELD, border_width=0, height=34,
+                                        corner_radius=FIELD_RADIUS)
+        self.lbl_notes = ctk.CTkLabel(body, text=tr("phone.notes"), font=font(12), text_color=MUTED, anchor="w",
+                                      justify="left", wraplength=440)
+        self.lbl_notes.grid(row=4, column=0, sticky="ew", padx=16, pady=(8, 14))
+        self.lbl_note = ctk.CTkLabel(self, text="", font=font(12), text_color=MUTED, anchor="w",
+                                     justify="left", wraplength=460)
+        self.lbl_note.grid(row=3, column=0, sticky="ew", padx=20, pady=(8, 0))
+        buttons = ctk.CTkFrame(self, fg_color="transparent")
+        buttons.grid(row=4, column=0, sticky="e", padx=20, pady=(8, 18))
+        self.btn_new = secondary_button(buttons, tr("phone.new_link"), self.new_link)
+        self.btn_new.pack(side="left", padx=(0, 8))
+        self.btn_close = secondary_button(buttons, tr("extension.close"), self.destroy)
+        self.btn_close.pack(side="left", padx=(0, 8))
+        self.btn_copy = primary_button(buttons, tr("phone.copy_link"), self.copy_link)
+        self.btn_copy.pack(side="left")
+        set_window_icon(self)
+        self.after(200, lambda: set_window_icon(self))
+        self.refresh()
+        self.lift()
+
+    def refresh(self):
+        """Show the state of the server: the code while it runs, else how to turn it on."""
+        server = self.app.phone_server
+        on = server is not None
+        self.sw_on.select() if on else self.sw_on.deselect()
+        self.lbl_scan.configure(text=tr("phone.scan") if on else tr("phone.off_hint"))
+        self.btn_new.configure(state="normal" if on else "disabled")
+        set_primary_state(self.btn_copy, "normal" if on else "disabled")
+        addresses = phone_server.lan_addresses() if on else []
+        if on and not addresses:
+            self.lbl_scan.configure(text=tr("phone.no_network"))
+            set_primary_state(self.btn_copy, "disabled")
+        if addresses:
+            self.cmb_address.set_choices(addresses)
+            self.cmb_address.set(addresses[0])
+            self.qr.grid(row=0, column=0, pady=(16, 0))
+            self.ent_address.grid(row=2, column=0, sticky="ew", padx=16, pady=(4, 0))
+            self._show_code()
+        else:
+            self.qr.grid_remove()
+            self.ent_address.grid_remove()
+        if len(addresses) > 1:
+            self.cmb_address.grid(row=3, column=0, pady=(8, 0))
+        else:
+            self.cmb_address.grid_remove()
+        fit_dialog(self, (520, 640 if addresses else 360), (440, 300))
+
+    def address(self):
+        server = self.app.phone_server
+        return server.address(self.cmb_address.get()) if server is not None else ""
+
+    def _show_code(self):
+        address = self.address()
+        if not address:
+            return
+        code = segno.make(address, error="m", micro=False)
+        # Whole pixels per module keep the code sharp; the quiet zone is part of it.
+        size = self.QR_SIZE * ctk.ScalingTracker.get_widget_scaling(self)
+        scale = max(2, int(size // code.symbol_size(border=4)[0]))
+        self._qr_image = tkinter.PhotoImage(master=self, data=code.png_data_uri(scale=scale, border=4).split(",")[1])
+        self.qr.configure(image=self._qr_image)
+        self.ent_address.configure(state="normal")
+        self.ent_address.delete(0, "end")
+        self.ent_address.insert(0, address)
+        self.ent_address.configure(state="readonly")
+
+    def _toggle(self):
+        error = self.app.set_phone_access(bool(self.sw_on.get()))
+        self.lbl_note.configure(text=tr("phone.error", error=error) if error else "")
+        self.refresh()
+
+    def copy_link(self):
+        address = self.address()
+        if address:
+            self.clipboard_clear()
+            self.clipboard_append(address)
+            self.lbl_note.configure(text=tr("phone.copied"))
+
+    def new_link(self):
+        """A new secret: whoever has the old link can no longer use it."""
+        error = self.app.new_phone_link()
+        self.lbl_note.configure(text=tr("phone.error", error=error) if error else tr("phone.new_link_done"))
+        self.refresh()
+
+
 class UpdateDialog(ctk.CTkToplevel):
     """Offers a newer release: its notes, then download, verify and install.
 
@@ -2012,6 +2125,11 @@ class App(ctk.CTk):
         self.events.register(events.TRAY_SHOW, self.show_window)
         self.events.register(events.TRAY_QUIT, self.quit_from_tray)
         self._apply_tray()
+        # The page phones download through, while it is turned on (phone_server.py).
+        self.phone_server = None
+        self._phone_busy = False
+        self.events.register(events.PHONE_BUSY, self._on_phone_busy)
+        self._apply_phone()
 
     POLL_INTERVAL_MS = 50
     LOG_LINES = 2000  # activity lines kept on screen
@@ -2052,6 +2170,9 @@ class App(ctk.CTk):
         if getattr(self, "link_server", None) is not None:
             self.link_server.close()
             self.link_server = None
+        if getattr(self, "phone_server", None) is not None:
+            self.phone_server.close()
+            self.phone_server = None
         if getattr(self, "tray", None) is not None:
             self.tray.stop()
             self.tray = None
@@ -2115,7 +2236,9 @@ class App(ctk.CTk):
         self.btn_home = self._nav_button(nav, lambda: "\u2193  " + tr("action.download"), self.show_download_page)
         self.btn_history = self._nav_button(nav, lambda: "\u23f2  " + tr("top.history"), self.toggle_history)
         self.btn_settings = self._nav_button(nav, lambda: "\u2699  " + tr("top.settings"), self.toggle_settings)
-        for i, button in enumerate((self.btn_home, self.btn_history, self.btn_settings)):
+        # Opens a dialog, not a page: the web page phones download through.
+        self.btn_phone = self._nav_button(nav, lambda: "iPhone", self.open_phone)
+        for i, button in enumerate((self.btn_home, self.btn_history, self.btn_phone, self.btn_settings)):
             button.pack(side="left", padx=(0 if i == 0 else 4, 0))
         self._sync_nav()
         self._refresh_logo_bg()
@@ -2767,6 +2890,7 @@ class App(ctk.CTk):
         app_setup.set_verbose_logging(self.settings.verbose_log)
         self._apply_reddit_sign_in()
         self._apply_tray()
+        self._apply_phone()
         self._watch_clipboard()
         for widget, on in ((self.chk_subtitles, self.settings.subtitles),
                            (self.chk_sponsorblock, self.settings.sponsorblock)):
@@ -2976,7 +3100,7 @@ class App(ctk.CTk):
 
     def _end_job(self):
         if self._job_kind == "download":
-            app_setup.keep_awake(False)
+            app_setup.keep_awake(self._phone_busy and self.settings.keep_awake)
         self._job_kind = None
         self._job_thread = None
         self._set_controls_busy(False)
@@ -3102,6 +3226,59 @@ class App(ctk.CTk):
             self.tray = None
             self.show_window()
 
+    # --- phones ---------------------------------------------------------------------
+
+    def open_phone(self):
+        PhoneDialog(self)
+
+    def _apply_phone(self):
+        """Start or stop the phone page to match the setting; returns an error text or None."""
+        if not self.settings.phone_access:
+            if self.phone_server is not None:
+                self.phone_server.close()
+                self.phone_server = None
+                self._on_phone_busy(False)
+            return None
+        if self.phone_server is not None:
+            return None
+        if not self.settings.phone_token:
+            self.settings.phone_token = phone_server.new_token()
+        downloads = phone_server.PhoneDownloads(
+            self.manager, os.path.join(app_setup.data_dir(), "phone"),
+            options=lambda: settings_store.download_speed_options(self.settings),
+            on_start=lambda title: self.log(tr("phone.log", title=title)),
+            on_busy=lambda busy: self.events.post(events.PHONE_BUSY, busy=busy))
+        try:
+            self.phone_server = phone_server.PhoneServer(downloads, self.settings.phone_token,
+                                                         self.settings.phone_port)
+        except OSError as e:
+            downloads.close()
+            _log.warning("The phone page cannot start: %s", e)
+            return str(e)
+        self.settings.phone_port = self.phone_server.port  # the saved link keeps working
+        self._save_settings()
+        return None
+
+    def set_phone_access(self, on):
+        """Turn the phone page on or off; returns an error text or None."""
+        self.settings.phone_access = on
+        error = self._apply_phone()
+        if error:
+            self.settings.phone_access = False
+        self._save_settings()
+        return error
+
+    def new_phone_link(self):
+        self.set_phone_access(False)
+        self.settings.phone_token = ""
+        return self.set_phone_access(True)
+
+    def _on_phone_busy(self, busy):
+        """Keep the PC awake while a phone waits for its download."""
+        self._phone_busy = busy
+        if self._job_kind != "download":
+            app_setup.keep_awake(busy and self.settings.keep_awake)
+
     def _notifier(self, title, text):
         """A notification from the tray icon, or from a short-lived one of its own (no PowerShell)."""
         return tray.show_notification(title, text, self.tray)
@@ -3139,6 +3316,8 @@ class App(ctk.CTk):
             self._closing = True
             self.cancel_job()
             self._wait_then_destroy(self.CLOSE_TIMEOUT_MS)
+            return
+        if self._phone_busy and not messagebox.askyesno(tr("quit.title"), tr("quit.body"), parent=self):
             return
         # An analysis is one bounded request on a daemon thread; nothing to
         # clean up, so the window can close right away.

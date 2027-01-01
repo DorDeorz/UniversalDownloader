@@ -29,3 +29,5 @@ pycparser==3.12
 pystray==0.19.5
 pillow==13.0.0
 six==1.17.0
+# The QR code that opens the phone page (phone_server.py). No dependencies.
+segno==1.6.6

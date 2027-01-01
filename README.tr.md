@@ -130,6 +130,8 @@ Windows tarafının ayrıntıları için:
 
 ### Windows
 
+- **iPhone'dan kullanın.** **iPhone** düğmesine basıp kodu okutun: Safari'de
+  bu bilgisayar üzerinden indiren bir sayfa açılır ([docs/phone.md](docs/phone.md)).
 - **Tarayıcı eklentisi:** Chrome, Edge, Brave ve Opera için (aşağıda).
 - **Hesap isteyen gönderiler** (NSFW Reddit gönderileri, Instagram'ın
   çoğu, yaş kısıtlı YouTube videoları). **Tarayıcımdaki oturumu kullan**

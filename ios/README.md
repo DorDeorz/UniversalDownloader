@@ -10,14 +10,15 @@ installed with [SideStore](https://sidestore.io) or [AltStore](https://altstore.
 and your own Apple account:
 
 1. Install SideStore or AltStore by following its own guide. The first
-   installation needs a computer.
+   installation needs a computer. SideStore's own VPN app, LocalDevVPN, left the
+   App Store in December 2026: choose SideStore (Nightly) and WireGuard instead.
 2. Download `Orbida.ipa` on the iPhone.
 3. In SideStore or AltStore open **My Apps**, tap **+** and choose the file.
 
 With a free Apple account an app stops opening after 7 days, and three such
 apps fit on one iPhone. Renew it in SideStore or AltStore (**Refresh All**);
 downloads and settings stay. Orbida shows the days left, can remind you, and
-explains how the Shortcuts app renews it by itself.
+explains the automatic renewal with the Shortcuts app (with LocalDevVPN only).
 
 ## How it works
 

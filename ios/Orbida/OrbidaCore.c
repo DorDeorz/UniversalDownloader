@@ -247,16 +247,16 @@ char *orbida_start(const char *resources) {
     snprintf(path, sizeof path, "%s/python", resources);
     status = PyConfig_SetBytesString(&config, &config.home, path);
     if (!PyStatus_Exception(status)) status = PyConfig_Read(&config);
-    const char *const folders[] = {"app", "app_packages"};
-    for (int i = 0; i < 2 && !PyStatus_Exception(status); i++) {
-        snprintf(path, sizeof path, "%s/%s", resources, folders[i]);
-        wchar_t *wide = Py_DecodeLocale(path, NULL);
-        status = PyWideStringList_Append(&config.module_search_paths, wide);
-        PyMem_RawFree(wide);
-    }
     if (!PyStatus_Exception(status)) status = Py_InitializeFromConfig(&config);
     PyConfig_Clear(&config);
     if (PyStatus_Exception(status)) return strdup(status.err_msg ? status.err_msg : "Python did not start");
+
+    const char *const folders[] = {"app", "app_packages"};
+    for (int i = 0; i < 2; i++) {
+        PyObject *folder = PyUnicode_FromFormat("%s/%s", resources, folders[i]);
+        if (folder) PyList_Append(PySys_GetObject("path"), folder);
+        Py_XDECREF(folder);
+    }
 
     char *problem = NULL;
     PyObject *native = PyImport_ImportModule("_orbida");

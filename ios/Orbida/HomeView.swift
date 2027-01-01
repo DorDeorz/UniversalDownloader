@@ -27,7 +27,7 @@ struct HomeView: View {
                 }
                 .padding(16)
             }
-            .background(Color("Background"))
+            .background(Backdrop())
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(Text(verbatim: "Orbida"))
             .toolbar {
@@ -59,7 +59,7 @@ struct HomeView: View {
             }
             .foregroundStyle((renewal.daysLeft ?? 0) <= 2 ? Color.orange : Color("Muted"))
             .padding(.horizontal, 16).frame(minHeight: 48)
-            .background(Color("Card"), in: RoundedRectangle(cornerRadius: 16))
+            .glass("Card", in: Capsule(), interactive: true)
         }
         .buttonStyle(.plain)
     }
@@ -79,7 +79,7 @@ struct HomeView: View {
                 .labelStyle(.iconOnly).buttonBorderShape(.capsule)
             }
             .padding(.leading, 18).padding(.trailing, 8).frame(minHeight: 52)
-            .background(Color("Field"), in: Capsule())
+            .inset(in: Capsule())
 
             Picker("kind", selection: $model.kind) {
                 Text("kind.video").tag("video")
@@ -108,7 +108,7 @@ struct HomeView: View {
                 Text(model.ready ? "download" : "starting").font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .foregroundStyle(.white)
-                    .background(Color("Button"), in: Capsule())
+                    .glass("Button", in: Capsule(), tint: Color("Button"), interactive: true)
             }
             .disabled(!canDownload).opacity(canDownload ? 1 : 0.5)
 
@@ -118,7 +118,7 @@ struct HomeView: View {
             }
         }
         .padding(16)
-        .background(Color("Card"), in: RoundedRectangle(cornerRadius: 20))
+        .glass("Card", in: RoundedRectangle(cornerRadius: 24))
     }
 
     private var canDownload: Bool {
@@ -151,7 +151,7 @@ private struct JobRow: View {
             .accessibilityLabel(Text(job.isFinished ? "remove" : "cancel"))
         }
         .padding(16)
-        .background(Color("Card"), in: RoundedRectangle(cornerRadius: 20))
+        .glass("Card", in: RoundedRectangle(cornerRadius: 24))
     }
 
     private var state: Text {
@@ -202,14 +202,14 @@ private struct FileRow: View {
                 ShareLink(item: file.url) { pill(Label("share", systemImage: "square.and.arrow.up")) }
                 Button { confirming = true } label: {
                     Image(systemName: "trash").frame(width: 44, height: 44)
-                        .background(Color("Field"), in: Circle())
+                        .inset(in: Circle())
                 }
                 .accessibilityLabel(Text("delete"))
             }
             .buttonStyle(.plain)
         }
         .padding(16)
-        .background(Color("Card"), in: RoundedRectangle(cornerRadius: 20))
+        .glass("Card", in: RoundedRectangle(cornerRadius: 24))
         .confirmationDialog("delete.ask", isPresented: $confirming, titleVisibility: .visible) {
             Button("delete", role: .destructive) { model.delete(file) }
         }
@@ -219,6 +219,6 @@ private struct FileRow: View {
         label.font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Color("Field"), in: Capsule())
+            .inset(in: Capsule())
     }
 }

@@ -35,7 +35,7 @@ SIMCTL_CHILD_ORBIDA_SELFTEST=http://127.0.0.1:8000 \
 data=$(xcrun simctl get_app_container "$device" "$ID" data)
 report="$data/Documents/selftest.json"
 for _ in $(seq 180); do
-  if [ -f "$report" ] && grep -q '"done": true' "$report"; then break; fi
+  if [ -f "$report" ] && grep -q '"done": *true' "$report"; then break; fi
   sleep 2
 done
 xcrun simctl io "$device" screenshot "$OUT/home.png" || true

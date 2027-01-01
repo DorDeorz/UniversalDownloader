@@ -30,3 +30,12 @@ ship is a GPL build, the whole distributed package must meet the GPL's
 conditions, including offering the corresponding FFmpeg source code. Record
 the exact FFmpeg build (source URL and version, shown in the app log at
 startup) with each release.
+
+## iPhone app
+
+`Orbida.ipa` contains CPython (PSF licence, built by
+[BeeWare](https://github.com/beeware/Python-Apple-support)), the Python packages
+in `ios/requirements.txt`, LAME (LGPL) and a modified FFmpeg (LGPL v2.1 or
+later). The exact FFmpeg and LAME versions, where their sources come from and
+every change made to them are in `ios/native/build_ffmpeg.sh`; FFmpeg and
+ffprobe are separate libraries inside the app.

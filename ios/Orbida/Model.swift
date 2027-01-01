@@ -57,17 +57,22 @@ final class Model: ObservableObject {
 
     func start() async {
         loadFiles()
+        let environment = ProcessInfo.processInfo.environment
+        let report = Engine.documents.appendingPathComponent("selftest.json")
         let answer = await Engine.shared.start()
         if let error = answer["error"] as? String {
             message = error
+            if environment["ORBIDA_SELFTEST"] != nil {
+                let result: [String: Any] = ["done": true, "checks": ["start": ["ok": false, "seconds": 0, "error": error]]]
+                try? JSONSerialization.data(withJSONObject: result).write(to: report)
+            }
             return
         }
         versions = "yt-dlp \(answer["ytdlp"] ?? "?") · FFmpeg \(answer["ffmpeg"] ?? "?")"
         ready = true
-        let environment = ProcessInfo.processInfo.environment
         if let server = environment["ORBIDA_SELFTEST"] {
             _ = await Engine.shared.send(["do": "selftest", "server": server,
-                                          "report": Engine.documents.appendingPathComponent("selftest.json").path])
+                                          "report": report.path])
         }
         for link in waiting { await add(link) }
         waiting = []

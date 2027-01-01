@@ -394,5 +394,5 @@
  "phone.web_save": "Salva sul telefono",
  "phone.web_lost": "Orbida non è raggiungibile. Controlla che il PC sia acceso e Orbida aperto.",
  "phone.web_tip": "Safari salva in File › Download. Per spostare un video in Foto, aprilo lì e tocca Condividi › Salva video. I file vengono eliminati dal PC dopo 24 ore.",
- "phone.web_close": "Quando il file è salvato, chiudi questa finestra con ✕ per tornare a Orbida."
+ "phone.web_home": "Da questa icona il salvataggio non funziona. Eliminala, scansiona di nuovo il codice in Orbida sul PC e in Safari, in Condividi › Aggiungi alla schermata Home, disattiva l'apertura come app web."
 }

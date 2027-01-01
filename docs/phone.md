@@ -9,16 +9,17 @@ downloads the video, and the phone saves the finished file.
 1. In Orbida, click **iPhone** in the top bar and turn on **Let phones connect**.
 2. If Windows asks about network access, allow **private networks**.
 3. Scan the code with the iPhone's camera. In Safari, Share › Add to Home
-   Screen (or a bookmark) keeps the page at hand.
+   Screen (or a bookmark) keeps the page at hand: turn off **Open as
+   Web App** there.
 
 The PC must stay on with Orbida open (Settings › Keep running in the tray
 when closed helps). The phone must be on the same network. Away from home,
 [Tailscale](https://tailscale.com/) on both devices works: choose the PC's
 100.x address under the code.
 
-Opened from the Home Screen, **Save to phone** opens a Safari sheet that starts
-the download; close it with ✕ to come back to the page (iOS would otherwise
-show the file with no way back).
+As a web app on the Home Screen the page cannot save properly: iOS shows the
+file full screen with no way back. The page says so there. To fix it, delete
+the icon and add it again from Safari with **Open as Web App** off.
 
 Safari saves files to Files › Downloads. Share › Save Video moves a video to
 Photos.

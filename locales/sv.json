@@ -394,5 +394,5 @@
  "phone.web_save": "Spara på telefonen",
  "phone.web_lost": "Orbida kan inte nås. Kontrollera att datorn är på och Orbida öppet.",
  "phone.web_tip": "Safari sparar i Filer › Hämtade filer. Öppna en video där och tryck på Dela › Spara video för att lägga den i Bilder. Filerna raderas från datorn efter 24 timmar.",
- "phone.web_close": "Stäng fönstret med ✕ när filen har sparats för att gå tillbaka till Orbida."
+ "phone.web_home": "Det går inte att spara från den här symbolen. Radera den, skanna koden i Orbida på datorn igen och stäng av öppning som webbapp i Safari under Dela › Lägg till på hemskärmen."
 }

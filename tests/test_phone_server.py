@@ -1,8 +1,8 @@
 """The page phones download through (phone_server.py)."""
 
+import html
 import json
 import os
-import re
 import shutil
 import subprocess
 import time
@@ -227,21 +227,11 @@ def test_page_in_every_language(code):
     assert "%DATA%" not in text and "%TIP%" not in text
 
 
-def test_the_home_screen_page_saves_through_a_page_of_its_own(server, manager):
-    # iOS shows a file opened in place full screen, without a way back, and a
-    # file opened in a new sheet leaves that sheet blank.
-    assert "navigator.standalone === true" in phone_server.page()
-    manager.info["title"] = "<b>Clip</b>"
-    post(server, "api/add", text=LINK)
-    assert wait(lambda: finished(server))
-    job, = server.downloads.list("me")
-    with get(server, "save/" + job["id"]) as answer:
-        text = answer.read().decode()
-    assert f'href="../file/{job["id"]}"' in text and i18n.tr("phone.web_close") in text
-    assert "<b>" not in text and "%" not in re.sub(r"100%", "", text.split("<body>")[1])
-    with pytest.raises(urllib.error.HTTPError) as e:
-        get(server, "save/unknown")
-    assert e.value.code == 404
+def test_the_home_screen_page_says_how_to_open_in_safari():
+    # A web app on the Home Screen shows a file full screen, without a way back.
+    text = phone_server.page()
+    assert 'id="home" role="note" hidden>' + html.escape(i18n.tr("phone.web_home")) in text
+    assert '$("home").hidden = !homeScreen;' in text
 
 
 def _stream(codec, **values):

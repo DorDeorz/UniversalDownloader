@@ -394,5 +394,5 @@
  "phone.web_save": "Telefona kaydet",
  "phone.web_lost": "Orbida'ya ulaşılamıyor. Bilgisayarın ve Orbida'nın açık olduğundan emin olun.",
  "phone.web_tip": "Safari dosyaları Dosyalar › İndirilenler'e kaydeder. Videoyu Fotoğraflar'a almak için orada açıp Paylaş › Videoyu Kaydet'e dokunun. Dosyalar 24 saat sonra bilgisayardan silinir.",
- "phone.web_close": "Dosya kaydedilince Orbida'ya dönmek için bu pencereyi ✕ ile kapatın."
+ "phone.web_home": "Bu simgeyle kaydetme düzgün çalışmaz. Simgeyi silin, bilgisayardaki Orbida'da kodu yeniden okutun ve Safari'de Paylaş › Ana Ekrana Ekle'yi seçince “Web Uygulaması Olarak Aç” seçeneğini kapatın."
 }

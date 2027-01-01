@@ -394,5 +394,5 @@
  "phone.web_save": "Enregistrer sur le téléphone",
  "phone.web_lost": "Orbida est injoignable. Vérifiez que le PC est allumé et Orbida ouvert.",
  "phone.web_tip": "Safari enregistre dans Fichiers › Téléchargements. Pour mettre une vidéo dans Photos, ouvrez-la puis touchez Partager › Enregistrer la vidéo. Les fichiers sont supprimés du PC après 24 heures.",
- "phone.web_close": "Une fois le fichier enregistré, fermez cette fenêtre avec ✕ pour revenir à Orbida."
+ "phone.web_home": "L'enregistrement ne fonctionne pas depuis cette icône. Supprimez-la, scannez à nouveau le code dans Orbida sur le PC et, dans Safari, sous Partager › Sur l'écran d'accueil, désactivez l'ouverture en tant qu'app web."
 }

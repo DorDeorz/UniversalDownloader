@@ -394,5 +394,5 @@
  "phone.web_save": "Gem på telefonen",
  "phone.web_lost": "Orbida kan ikke nås. Tjek, at pc'en er tændt, og Orbida er åben.",
  "phone.web_tip": "Safari gemmer i Arkiver › Overførsler. Åbn en video der, og tryk på Del › Arkiver video for at lægge den i Fotos. Filerne slettes fra pc'en efter 24 timer.",
- "phone.web_close": "Luk vinduet med ✕, når filen er gemt, for at gå tilbage til Orbida."
+ "phone.web_home": "Det virker ikke at gemme fra dette symbol. Slet det, scan koden i Orbida på pc'en igen, og slå åbning som webapp fra i Safari under Del › Føj til hjemmeskærm."
 }

@@ -394,5 +394,5 @@
  "phone.web_save": "Uložit do telefonu",
  "phone.web_lost": "Orbida není dostupná. Zkontrolujte, že je počítač zapnutý a Orbida otevřená.",
  "phone.web_tip": "Safari ukládá do Soubory › Stahování. Chcete-li video přesunout do Fotek, otevřete ho tam a klepněte na Sdílet › Uložit video. Po 24 hodinách se soubory z počítače smažou.",
- "phone.web_close": "Až se soubor uloží, zavřete toto okno tlačítkem ✕ a vrátíte se do Orbidy."
+ "phone.web_home": "Ukládání z této ikony nefunguje. Smažte ji, znovu naskenujte kód v Orbidě na počítači a v Safari při volbě Sdílet › Přidat na plochu vypněte otevírání jako webová aplikace."
 }

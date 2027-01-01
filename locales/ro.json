@@ -394,5 +394,5 @@
  "phone.web_save": "Salvează pe telefon",
  "phone.web_lost": "Orbida nu poate fi contactată. Verificați că PC-ul este pornit și Orbida deschisă.",
  "phone.web_tip": "Safari salvează în Fișiere › Descărcări. Pentru a muta un videoclip în Poze, deschideți-l acolo și apăsați Partajați › Salvați videoclipul. Fișierele se șterg de pe PC după 24 de ore.",
- "phone.web_close": "După salvarea fișierului, închideți această fereastră cu ✕ pentru a reveni la Orbida."
+ "phone.web_home": "Salvarea nu funcționează din această pictogramă. Ștergeți-o, scanați din nou codul din Orbida de pe PC, iar în Safari, la Partajare › Adăugare la ecranul principal, dezactivați deschiderea ca aplicație web."
 }

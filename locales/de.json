@@ -394,5 +394,5 @@
  "phone.web_save": "Auf dem Telefon sichern",
  "phone.web_lost": "Orbida ist nicht erreichbar. Prüfen Sie, ob der PC an und Orbida geöffnet ist.",
  "phone.web_tip": "Safari speichert unter Dateien › Downloads. Um ein Video in Fotos zu sichern, öffnen Sie es dort und tippen auf Teilen › Video sichern. Nach 24 Stunden werden die Dateien vom PC gelöscht.",
- "phone.web_close": "Wenn die Datei gesichert ist, schließen Sie dieses Fenster mit ✕, um zu Orbida zurückzukehren."
+ "phone.web_home": "Über dieses Symbol funktioniert das Sichern nicht. Löschen Sie es, scannen Sie den Code in Orbida am PC erneut und schalten Sie in Safari bei Teilen › Zum Home-Bildschirm die Option zum Öffnen als Web-App aus."
 }

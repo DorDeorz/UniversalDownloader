@@ -502,9 +502,6 @@ class _Handler(BaseHTTPRequestHandler):
         path = self._path()
         if path == "":
             self._send_page(page())
-        elif path is not None and path.startswith("save/"):
-            job = self.app.downloads.file(path[len("save/"):])
-            self._send_page(save_page(job)) if job is not None else self._not_found()
         elif path == "icon.png":
             with open(resource_path("app.png"), "rb") as f:
                 self._send(200, f.read(), "image/png")
@@ -611,21 +608,9 @@ def page():
         "PLACEHOLDER": html.escape(tr("phone.web_placeholder"), quote=True),
         "VIDEO": html.escape(tr("phone.web_video")), "AUDIO": html.escape(tr("phone.web_audio")),
         "DOWNLOAD": html.escape(tr("action.download")), "TIP": html.escape(tr("phone.web_tip")),
+        "HOME": html.escape(tr("phone.web_home")),
     }
     return _fill(_PAGE, values)
-
-
-def save_page(job):
-    """What the Home Screen page opens to save a file: a sheet of Safari's.
-
-    The file cannot be opened there directly, as the sheet would stay blank.
-    This page starts the download and says how to get back.
-    """
-    return _fill(_SAVE_PAGE, {
-        "LANG": i18n.current(), "FILE": html.escape("../file/" + quote(job.id), quote=True),
-        "TITLE": html.escape(job.title), "SAVE": html.escape(tr("phone.web_save")),
-        "CLOSE": html.escape(tr("phone.web_close")), "TIP": html.escape(tr("phone.web_tip")),
-    })
 
 
 def _fill(template, values):
@@ -673,34 +658,6 @@ button:disabled { opacity:.5; }
 .tip { color:var(--muted); font-size:14px; margin:16px 4px; }
 """
 
-_SAVE_PAGE = """<!DOCTYPE html>
-<html lang="%LANG%">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<title>Orbida</title>
-<style>%STYLE%</style>
-</head>
-<body>
-<header><img src="../icon.png" alt=""><h1>Orbida</h1></header>
-<main>
-<section class="card job">
-  <div class="title">%TITLE%</div>
-  <div class="row"><a class="save" id="save" href="%FILE%">%SAVE%</a></div>
-</section>
-<p class="tip"><strong>%CLOSE%</strong></p>
-<p class="tip">%TIP%</p>
-</main>
-<script>
-"use strict";
-// Once the page is on screen, so the sheet is never blank. The button tries again.
-addEventListener("load", () => setTimeout(() => { location.href = document.getElementById("save").href; }, 400));
-</script>
-</body>
-</html>
-"""
-
 _PAGE = """<!DOCTYPE html>
 <html lang="%LANG%">
 <head>
@@ -715,6 +672,7 @@ _PAGE = """<!DOCTYPE html>
 <body>
 <header><img src="icon.png" alt=""><h1>Orbida</h1></header>
 <main>
+<section class="card" id="home" role="note" hidden>%HOME%</section>
 <section class="card">
   <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off"
     spellcheck="false" placeholder="%PLACEHOLDER%" aria-label="%PLACEHOLDER%">
@@ -746,10 +704,12 @@ if (!visitor) {
 }
 let kind = store.get("kind") === "audio" ? "audio" : "video";
 let timer = null, shown = "", lost = false;
-// Opened from the Home Screen the page has no browser around it. A file opened
-// in place would show iOS's preview with no way back, so a Safari sheet with a
-// close button opens instead (save_page).
+// As a web app on the Home Screen the page has no browser around it, and iOS
+// shows a file it opens with no way back. No page can change that over plain
+// HTTP, so it says how to add an icon that opens Safari. Meanwhile the file
+// opens in a window of its own, which can be closed.
 const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+$("home").hidden = !homeScreen;
 
 function showKind() {
   for (const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind === kind);
@@ -798,9 +758,7 @@ function card(job) {
   }
   if (job.status === "ready") {
     const save = el("a", "save", T.save); save.href = "file/" + encodeURIComponent(job.id);
-    if (homeScreen) {
-      save.href = "save/" + encodeURIComponent(job.id); save.target = "_blank"; save.rel = "noopener";
-    }
+    if (homeScreen) { save.target = "_blank"; save.rel = "noopener"; }
     buttons.append(save);
   }
   const remove = el("button", "", T.remove); remove.type = "button";

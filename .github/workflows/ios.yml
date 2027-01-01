@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: ffmpeg
         with:
           path: ios/.build/ffmpeg
@@ -44,15 +44,23 @@ jobs:
       - name: Build FFmpeg
         if: steps.ffmpeg.outputs.cache-hit != 'true'
         run: ios/native/build_ffmpeg.sh ios/.build/ffmpeg iphonesimulator iphoneos
+      - uses: actions/cache/save@v4
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        with:
+          path: ios/.build/ffmpeg
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
       - name: Python and its packages
+        if: success() || failure()
         run: ios/fetch_deps.sh iphonesimulator iphoneos
       - name: Xcode project
+        if: success() || failure()
         run: |
           xcodebuild -version
           command -v xcodegen || brew install -q xcodegen
           python ios/stage.py
           xcodegen --spec ios/project.yml
       - name: Build for the simulator
+        if: success() || failure()
         run: >
           xcodebuild -quiet -project ios/Orbida.xcodeproj -scheme Orbida -configuration Debug
           -destination "generic/platform=iOS Simulator" -derivedDataPath ios/.build/derived

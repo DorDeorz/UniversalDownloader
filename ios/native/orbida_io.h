@@ -8,6 +8,7 @@
 
 extern FILE *orbida_out, *orbida_err;
 void orbida_exit(int code) __attribute__((noreturn));
+int orbida_main(int argc, char **argv);
 
 #undef stdout
 #undef stderr

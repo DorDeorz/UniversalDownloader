@@ -393,5 +393,6 @@
  "phone.web_preparing": "Valmistellaan iPhonelle...",
  "phone.web_save": "Tallenna puhelimeen",
  "phone.web_lost": "Orbidaan ei saada yhteyttä. Tarkista, että tietokone on päällä ja Orbida auki.",
- "phone.web_tip": "Safari tallentaa kohtaan Tiedostot › Lataukset. Siirrä video Kuviin avaamalla se siellä ja napauttamalla Jaa › Tallenna video. Tiedostot poistetaan tietokoneelta 24 tunnin kuluttua."
+ "phone.web_tip": "Safari tallentaa kohtaan Tiedostot › Lataukset. Siirrä video Kuviin avaamalla se siellä ja napauttamalla Jaa › Tallenna video. Tiedostot poistetaan tietokoneelta 24 tunnin kuluttua.",
+ "phone.web_close": "Kun tiedosto on tallennettu, palaa Orbidaan sulkemalla tämä ikkuna ✕-painikkeella."
 }

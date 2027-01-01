@@ -393,5 +393,6 @@
  "phone.web_preparing": "Przygotowywanie dla iPhone'a...",
  "phone.web_save": "Zapisz na telefonie",
  "phone.web_lost": "Brak połączenia z Orbidą. Sprawdź, czy komputer jest włączony, a Orbida otwarta.",
- "phone.web_tip": "Safari zapisuje w Pliki › Pobrane rzeczy. Aby przenieść film do Zdjęć, otwórz go tam i stuknij Udostępnij › Zachowaj wideo. Po 24 godzinach pliki są usuwane z komputera."
+ "phone.web_tip": "Safari zapisuje w Pliki › Pobrane rzeczy. Aby przenieść film do Zdjęć, otwórz go tam i stuknij Udostępnij › Zachowaj wideo. Po 24 godzinach pliki są usuwane z komputera.",
+ "phone.web_close": "Gdy plik zostanie zapisany, zamknij to okno przyciskiem ✕, aby wrócić do Orbidy."
 }

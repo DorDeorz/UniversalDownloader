@@ -16,8 +16,9 @@ when closed helps). The phone must be on the same network. Away from home,
 [Tailscale](https://tailscale.com/) on both devices works: choose the PC's
 100.x address under the code.
 
-Opened from the Home Screen, a file opens in a Safari sheet; close it to come
-back to the page (iOS would otherwise show the file with no way back).
+Opened from the Home Screen, **Save to phone** opens a Safari sheet that starts
+the download; close it with ✕ to come back to the page (iOS would otherwise
+show the file with no way back).
 
 Safari saves files to Files › Downloads. Share › Save Video moves a video to
 Photos.

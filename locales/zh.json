@@ -393,5 +393,6 @@
  "phone.web_preparing": "正在为 iPhone 准备...",
  "phone.web_save": "保存到手机",
  "phone.web_lost": "无法连接 Orbida。请确认电脑已开机且 Orbida 已打开。",
- "phone.web_tip": "Safari 会保存到“文件”›“下载”。要将视频移到“照片”，请在那里打开并轻点“共享”›“存储视频”。文件会在 24 小时后从电脑中删除。"
+ "phone.web_tip": "Safari 会保存到“文件”›“下载”。要将视频移到“照片”，请在那里打开并轻点“共享”›“存储视频”。文件会在 24 小时后从电脑中删除。",
+ "phone.web_close": "文件保存后，点 ✕ 关闭此窗口即可返回 Orbida。"
 }

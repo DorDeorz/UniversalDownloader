@@ -393,5 +393,6 @@
  "phone.web_preparing": "Preparing for iPhone...",
  "phone.web_save": "Save to phone",
  "phone.web_lost": "Orbida cannot be reached. Check that the PC is on and Orbida is open.",
- "phone.web_tip": "Safari saves files to Files › Downloads. To move a video to Photos, open it there and tap Share › Save Video. Files are deleted from the PC after 24 hours."
+ "phone.web_tip": "Safari saves files to Files › Downloads. To move a video to Photos, open it there and tap Share › Save Video. Files are deleted from the PC after 24 hours.",
+ "phone.web_close": "When the file is saved, close this window with ✕ to go back to Orbida."
 }

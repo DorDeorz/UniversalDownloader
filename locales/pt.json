@@ -393,5 +393,6 @@
  "phone.web_preparing": "A preparar para o iPhone...",
  "phone.web_save": "Guardar no telefone",
  "phone.web_lost": "Não é possível contactar o Orbida. Verifique se o PC está ligado e o Orbida aberto.",
- "phone.web_tip": "O Safari guarda em Ficheiros › Descargas. Para passar um vídeo para Fotografias, abra-o aí e toque em Partilhar › Guardar vídeo. Os ficheiros são apagados do PC após 24 horas."
+ "phone.web_tip": "O Safari guarda em Ficheiros › Descargas. Para passar um vídeo para Fotografias, abra-o aí e toque em Partilhar › Guardar vídeo. Os ficheiros são apagados do PC após 24 horas.",
+ "phone.web_close": "Quando o ficheiro estiver guardado, feche esta janela com ✕ para voltar ao Orbida."
 }

@@ -501,9 +501,10 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self._path()
         if path == "":
-            policy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; " \
-                     "img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
-            self._send(200, page().encode("utf-8"), "text/html; charset=utf-8", [("Content-Security-Policy", policy)])
+            self._send_page(page())
+        elif path is not None and path.startswith("save/"):
+            job = self.app.downloads.file(path[len("save/"):])
+            self._send_page(save_page(job)) if job is not None else self._not_found()
         elif path == "icon.png":
             with open(resource_path("app.png"), "rb") as f:
                 self._send(200, f.read(), "image/png")
@@ -516,6 +517,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._not_found()
 
     do_HEAD = do_GET
+
+    def _send_page(self, text):
+        policy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; " \
+                 "img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+        self._send(200, text.encode("utf-8"), "text/html; charset=utf-8", [("Content-Security-Policy", policy)])
 
     def do_POST(self):
         path = self._path()
@@ -606,19 +612,28 @@ def page():
         "VIDEO": html.escape(tr("phone.web_video")), "AUDIO": html.escape(tr("phone.web_audio")),
         "DOWNLOAD": html.escape(tr("action.download")), "TIP": html.escape(tr("phone.web_tip")),
     }
-    return re.sub(r"%([A-Z]+)%", lambda m: values.get(m.group(1), m.group(0)), _PAGE)
+    return _fill(_PAGE, values)
 
 
-_PAGE = """<!DOCTYPE html>
-<html lang="%LANG%">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<title>Orbida</title>
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
-<style>
+def save_page(job):
+    """What the Home Screen page opens to save a file: a sheet of Safari's.
+
+    The file cannot be opened there directly, as the sheet would stay blank.
+    This page starts the download and says how to get back.
+    """
+    return _fill(_SAVE_PAGE, {
+        "LANG": i18n.current(), "FILE": html.escape("../file/" + quote(job.id), quote=True),
+        "TITLE": html.escape(job.title), "SAVE": html.escape(tr("phone.web_save")),
+        "CLOSE": html.escape(tr("phone.web_close")), "TIP": html.escape(tr("phone.web_tip")),
+    })
+
+
+def _fill(template, values):
+    values = {"STYLE": _STYLE, **values}
+    return re.sub(r"%([A-Z]+)%", lambda m: values.get(m.group(1), m.group(0)), template)
+
+
+_STYLE = """
 :root { --bg:#f2f2ee; --card:#e6e7e1; --field:#dcddd7; --text:#1b1c1a; --muted:#52554d; --accent:#5b5bd6;
   --danger:#b3261e; }
 @media (prefers-color-scheme: dark) { :root { --bg:#1b1c1a; --card:#262825; --field:#33352f; --text:#e4e4de;
@@ -656,7 +671,46 @@ button:disabled { opacity:.5; }
 .save { display:flex; align-items:center; justify-content:center; text-decoration:none; font-weight:600; flex:2; }
 .job .row { margin-bottom:0; }
 .tip { color:var(--muted); font-size:14px; margin:16px 4px; }
-</style>
+"""
+
+_SAVE_PAGE = """<!DOCTYPE html>
+<html lang="%LANG%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Orbida</title>
+<style>%STYLE%</style>
+</head>
+<body>
+<header><img src="../icon.png" alt=""><h1>Orbida</h1></header>
+<main>
+<section class="card job">
+  <div class="title">%TITLE%</div>
+  <div class="row"><a class="save" id="save" href="%FILE%">%SAVE%</a></div>
+</section>
+<p class="tip"><strong>%CLOSE%</strong></p>
+<p class="tip">%TIP%</p>
+</main>
+<script>
+"use strict";
+// Once the page is on screen, so the sheet is never blank. The button tries again.
+addEventListener("load", () => setTimeout(() => { location.href = document.getElementById("save").href; }, 400));
+</script>
+</body>
+</html>
+"""
+
+_PAGE = """<!DOCTYPE html>
+<html lang="%LANG%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Orbida</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>%STYLE%</style>
 </head>
 <body>
 <header><img src="icon.png" alt=""><h1>Orbida</h1></header>
@@ -693,8 +747,8 @@ if (!visitor) {
 let kind = store.get("kind") === "audio" ? "audio" : "video";
 let timer = null, shown = "", lost = false;
 // Opened from the Home Screen the page has no browser around it. A file opened
-// in place would show iOS's preview with no way back, so it opens in a Safari
-// sheet that closes with its own button.
+// in place would show iOS's preview with no way back, so a Safari sheet with a
+// close button opens instead (save_page).
 const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
 function showKind() {
@@ -744,7 +798,9 @@ function card(job) {
   }
   if (job.status === "ready") {
     const save = el("a", "save", T.save); save.href = "file/" + encodeURIComponent(job.id);
-    if (homeScreen) { save.target = "_blank"; save.rel = "noopener"; }
+    if (homeScreen) {
+      save.href = "save/" + encodeURIComponent(job.id); save.target = "_blank"; save.rel = "noopener";
+    }
     buttons.append(save);
   }
   const remove = el("button", "", T.remove); remove.type = "button";

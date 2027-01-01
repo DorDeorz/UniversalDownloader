@@ -393,5 +393,6 @@
  "phone.web_preparing": "Voorbereiden voor iPhone...",
  "phone.web_save": "Bewaar op telefoon",
  "phone.web_lost": "Orbida is niet bereikbaar. Controleer of de pc aan staat en Orbida open is.",
- "phone.web_tip": "Safari bewaart in Bestanden › Downloads. Open een video daar en tik op Deel › Bewaar video om die in Foto's te zetten. Bestanden worden na 24 uur van de pc verwijderd."
+ "phone.web_tip": "Safari bewaart in Bestanden › Downloads. Open een video daar en tik op Deel › Bewaar video om die in Foto's te zetten. Bestanden worden na 24 uur van de pc verwijderd.",
+ "phone.web_close": "Sluit dit venster met ✕ als het bestand is bewaard om terug te gaan naar Orbida."
 }

@@ -114,7 +114,8 @@ def media(tmp_path_factory):
 
     make("clip.mp4", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25", "-f", "lavfi", "-i", "sine=frequency=440",
          "-t", "6", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac")
-    (folder / "big.bin").write_bytes(os.urandom(4 * 1024 * 1024))
+    # Starts with a zero byte: random data that begins with "<" would be read as a web page.
+    (folder / "big.bin").write_bytes(b"\0" + os.urandom(4 * 1024 * 1024 - 1))
     # HLS whose segments are byte ranges of one file, as Reddit serves video.
     subprocess.run([ff, "-loglevel", "error", "-y", "-i", str(folder / "clip.mp4"), "-c:a", "copy",
                     "-c:v", "libx264", "-g", "25", "-f", "hls",

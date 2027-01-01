@@ -692,6 +692,10 @@ if (!visitor) {
 }
 let kind = store.get("kind") === "audio" ? "audio" : "video";
 let timer = null, shown = "", lost = false;
+// Opened from the Home Screen the page has no browser around it. A file opened
+// in place would show iOS's preview with no way back, so it opens in a Safari
+// sheet that closes with its own button.
+const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
 function showKind() {
   for (const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind === kind);
@@ -739,7 +743,9 @@ function card(job) {
     bar.append(fill); box.append(bar);
   }
   if (job.status === "ready") {
-    const save = el("a", "save", T.save); save.href = "file/" + encodeURIComponent(job.id); buttons.append(save);
+    const save = el("a", "save", T.save); save.href = "file/" + encodeURIComponent(job.id);
+    if (homeScreen) { save.target = "_blank"; save.rel = "noopener"; }
+    buttons.append(save);
   }
   const remove = el("button", "", T.remove); remove.type = "button";
   remove.addEventListener("click", async () => {

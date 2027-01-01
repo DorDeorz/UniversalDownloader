@@ -226,6 +226,13 @@ def test_page_in_every_language(code):
     assert "%DATA%" not in text and "%TIP%" not in text
 
 
+def test_the_home_screen_page_stays_open_when_a_file_is_saved():
+    # iOS shows a file opened in place full screen, without a way back.
+    text = phone_server.page()
+    assert "navigator.standalone === true" in text
+    assert 'if (homeScreen) { save.target = "_blank"' in text
+
+
 def _stream(codec, **values):
     return {"codec_type": "video", "codec_name": codec, "pix_fmt": "yuv420p", **values}
 

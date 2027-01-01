@@ -169,3 +169,33 @@ def probe_output(path, ffprobe, need_video=False, need_audio=False, run=subproce
     if need_audio and "audio" not in kinds:
         return NO_AUDIO_TRACK
     return None
+
+
+def track_lengths(path, ffprobe, run=subprocess.run):
+    """Where the sound and the picture of a media file end: ``{"audio": seconds, "video": seconds}``.
+
+    Read from the packets, because a container may state the whole file's
+    length for a track that stops early. A track without any packets ends
+    at 0. Empty when ffprobe is missing or cannot tell.
+    """
+    if not ffprobe or not path:
+        return {}
+    command = [ffprobe, "-v", "error", "-show_entries", "stream=index,codec_type:packet=stream_index,pts_time",
+               "-of", "json", path]
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+    try:
+        proc = run(command, capture_output=True, text=True, timeout=PROBE_TIMEOUT, creationflags=flags)
+        data = json.loads(proc.stdout or "{}")
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        _log.warning("Could not measure the tracks of %s: %s", path, e)
+        return {}
+    if proc.returncode != 0:
+        return {}
+    kinds = {s["index"]: s["codec_type"] for s in data.get("streams") or []
+             if s.get("codec_type") in ("audio", "video")}
+    lengths = dict.fromkeys(kinds.values(), 0.0)
+    for packet in data.get("packets") or []:
+        kind = kinds.get(packet.get("stream_index"))
+        if kind and "pts_time" in packet:
+            lengths[kind] = max(lengths[kind], float(packet["pts_time"]))
+    return lengths

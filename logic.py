@@ -19,7 +19,7 @@ import media_tools
 import playlist
 import resume
 import spotify
-from results import ItemResult, ItemStatus, probe_output, verify_output
+from results import DAMAGED, ItemResult, ItemStatus, probe_output, track_lengths, verify_output
 
 _log = logging.getLogger(__name__)
 _log.addHandler(logging.NullHandler())
@@ -643,8 +643,12 @@ class DownloadManager:
             if is_cancelled():
                 raise yt_dlp.utils.DownloadCancelled('Cancelled by user')
 
+        trim_check = None  # a TrimCheck while a part of the video is downloaded
+
         def on_progress(d):
             check_cancel(d)
+            if trim_check and d.get('status') == 'finished':
+                trim_check.check(d.get('filename'))
             if progress_hook:
                 progress_hook(d)
 
@@ -765,6 +769,9 @@ class DownloadManager:
                 # yt-dlp (start, end) çiftleri bekler
                 ydl_opts['download_ranges'] = yt_dlp.utils.download_range_func(None, [trim_range])
                 ydl_opts['force_keyframes_at_cuts'] = True
+                if web_inputs_only(info):
+                    ydl_opts['external_downloader_args'] = {'ffmpeg_i': list(RECONNECT_ARGS)}
+                trim_check = TrimCheck(trim_range, info.get('duration'), tools.ffprobe, log_callback)
             sponsorblock = bool(options.get('sponsorblock'))
             categories = formats.sponsorblock_categories(options.get('sponsorblock_categories'))
             if sponsorblock and not categories:
@@ -777,19 +784,29 @@ class DownloadManager:
             if options.get('live_from_start') and info.get('is_live'):
                 ydl_opts['live_from_start'] = True
             selected = reusable_info(info) if options.get('subtitles') and mode != formats.AUDIO_ONLY else None
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                if sponsorblock:
-                    ydl.add_post_processor(QuietSponsorBlockPP(ydl, categories=categories), when='after_filter')
-                if trim_requested:
-                    # Chapters and SponsorBlock segments are times in the whole
-                    # video; the trimmed file starts at the trim start.
-                    ydl.add_post_processor(SectionChaptersPP(ydl), when='before_dl')
-                if plan.strip_audio:
-                    ydl.add_post_processor(StripAudioPP(ydl), when='post_process')
-                info = ydl.process_ie_result(info, download=True)
-                if info is None:
-                    return failed('No media information returned')
-                path = final_output_path(ydl, info)
+
+            def download(info):
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    if sponsorblock:
+                        ydl.add_post_processor(QuietSponsorBlockPP(ydl, categories=categories), when='after_filter')
+                    if trim_requested:
+                        # Chapters and SponsorBlock segments are times in the whole
+                        # video; the trimmed file starts at the trim start.
+                        ydl.add_post_processor(SectionChaptersPP(ydl), when='before_dl')
+                    if plan.strip_audio:
+                        ydl.add_post_processor(StripAudioPP(ydl), when='post_process')
+                    info = ydl.process_ie_result(info, download=True)
+                    return info and final_output_path(ydl, info)
+
+            try:
+                path = download(copy.deepcopy(info) if trim_requested else info)
+            except ShortTrackError:
+                check_cancel()
+                path = download(info)
+            if path is None:
+                return failed('No media information returned')
+        except ShortTrackError as e:
+            return failed(str(e))
         except TrimError as e:
             return failed(str(e))
         except Exception as e:
@@ -946,6 +963,64 @@ def plain_http_download(info):
     """True when every selected format of ``info`` is a single HTTP(S) file."""
     selected = info.get('requested_formats') or [info]
     return all(f.get('protocol') in ('http', 'https') for f in selected)
+
+
+# FFmpeg reads a trimmed part from the web itself, sound and picture over
+# separate connections. Without these it does not reconnect when one is
+# dropped: it finishes the other track and still reports success.
+RECONNECT_ARGS = ('-reconnect', '1', '-reconnect_on_network_error', '1', '-reconnect_delay_max', '10')
+
+
+def web_inputs_only(info):
+    """True when FFmpeg would read every selected format over HTTP(S), the only inputs RECONNECT_ARGS fit."""
+    selected = info.get('requested_formats') or [info]
+    return all(str(f.get('url') or '').startswith(('http://', 'https://')) for f in selected)
+
+
+class ShortTrackError(Exception):
+    """A trimmed download whose sound or picture stops before the end of the part."""
+
+
+class TrimCheck:
+    """Finds a trimmed download that lost its sound or picture partway.
+
+    The first short file is removed and raises :class:`ShortTrackError`, so
+    the part is downloaded again. A lost connection rarely stops at the same
+    place twice, so a file that is short in the same way again is how the
+    source really is (sound that ends early) and is kept; any other short
+    file raises again.
+    """
+
+    TOLERANCE = 2.0  # seconds; reported lengths are often rounded
+    SAME = 0.5
+
+    def __init__(self, trim_range, duration, ffprobe, log_callback=None):
+        start, end = trim_range
+        # An unknown source length says nothing about where the part ends;
+        # the tracks are then only compared with each other.
+        self.expected = min(end, duration) - start if duration else None
+        self.ffprobe = ffprobe
+        self.log = log_callback or (lambda message: None)
+        self.short = {}  # file name -> its track lengths when it was found short
+
+    def check(self, path):
+        lengths = track_lengths(path, self.ffprobe)
+        if not lengths:
+            return
+        expected = self.expected if self.expected is not None else max(lengths.values())
+        missing = {kind: length for kind, length in lengths.items() if length < expected - self.TOLERANCE}
+        if not missing:
+            return
+        found = ', '.join(f"{kind} stops at {length:.0f}s of {expected:.0f}s" for kind, length in missing.items())
+        before = self.short.get(path)
+        if before and before.keys() == lengths.keys() and all(
+                abs(before[kind] - length) <= self.SAME for kind, length in lengths.items()):
+            self.log(f"Warning: {found} in the source itself")
+            return
+        self.log(f"The trimmed part is incomplete ({found})" + ("" if before else "; downloading it again"))
+        self.short[path] = lengths
+        os.remove(path)
+        raise ShortTrackError(DAMAGED)
 
 
 # Download options a caller may pass through download_video's ``options``.

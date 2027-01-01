@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.2.6",
+    "date": "2027-01-01",
+    "en": [
+      "Downloading only part of a video keeps the sound: when the connection drops, the app reconnects instead of saving a file whose sound stops partway.",
+      "A part that is still incomplete is downloaded once more, then reported as failed instead of completed."
+    ],
+    "tr": [
+      "Videonun yalnızca bir bölümünü indirirken ses artık kaybolmuyor: bağlantı koparsa uygulama, sesi yarıda kesilen bir dosya kaydetmek yerine yeniden bağlanır.",
+      "Bölüm yine de eksik kalırsa bir kez daha indirilir; olmazsa tamamlandı yerine başarısız olarak gösterilir."
+    ]
+  },
+  {
     "version": "1.2.5",
     "date": "2026-12-23",
     "en": [

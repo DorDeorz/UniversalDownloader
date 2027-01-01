@@ -207,6 +207,14 @@ def test_trim_with_unknown_length_warns_and_stops_at_the_end(manager, server, tm
     assert any("does not report its length" in line for line in lines)
 
 
+def test_trim_of_an_hls_stream(manager, server, tmp_path):
+    # FFmpeg's reconnect options must not upset a playlist input.
+    result = download(manager, server, tmp_path, src="ranges.m3u8", mode="Video + Audio", format="mp4",
+                      quality="Best", trim_start="1", trim_end="4")
+    assert result.status is ItemStatus.COMPLETED, result.error
+    assert probe(result.path)[1] == pytest.approx(3, abs=0.5)
+
+
 def test_byte_range_segments_with_speed_settings(manager, server, media, tmp_path):
     # The app's speed settings set http_chunk_size; yt-dlp then mistook each
     # byte-range segment for an unfinished chunk of the whole file and gave up

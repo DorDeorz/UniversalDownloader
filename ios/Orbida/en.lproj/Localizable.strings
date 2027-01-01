@@ -36,12 +36,12 @@
 "renew.sidestore" = "Open SideStore";
 "renew.altstore" = "Open AltStore";
 "renew.done" = "I renewed it";
-"renew.now.note" = "In SideStore, turn on LocalDevVPN first, then My Apps › Refresh All. AltStore needs the PC with AltServer on the same Wi-Fi.";
+"renew.now.note" = "In SideStore, turn on its VPN first (WireGuard or LocalDevVPN), then My Apps › Refresh All. AltStore needs the PC with AltServer on the same Wi-Fi.";
 "renew.reminders" = "Remind me 2 days and 1 day before";
 "auto.title" = "Renew automatically with SideStore";
 "auto.1" = "In Shortcuts, open Automation, tap + and choose Time of Day.";
 "auto.2" = "Pick a time the iPhone is on Wi-Fi, every day, and Run Immediately.";
-"auto.3" = "Add LocalDevVPN's action that connects the VPN, then Wait 5 seconds.";
+"auto.3" = "Add the action that connects SideStore's VPN (WireGuard or LocalDevVPN), then Wait 5 seconds.";
 "auto.4" = "Add Open URLs with sidestore:// and then SideStore's Refresh All Apps.";
 "auto.5" = "Run it once by hand and check the date in SideStore.";
 "auto.open" = "Open Shortcuts";

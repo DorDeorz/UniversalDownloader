@@ -36,12 +36,12 @@
 "renew.sidestore" = "SideStore'u aç";
 "renew.altstore" = "AltStore'u aç";
 "renew.done" = "Yeniledim";
-"renew.now.note" = "SideStore'da önce LocalDevVPN'i açın, sonra My Apps › Refresh All'a dokunun. AltStore için AltServer çalışan bilgisayar aynı Wi-Fi'da olmalı.";
+"renew.now.note" = "SideStore için önce VPN'ini açın (WireGuard veya LocalDevVPN), sonra My Apps › Refresh All'a dokunun. AltStore için AltServer çalışan bilgisayar aynı Wi-Fi'da olmalı.";
 "renew.reminders" = "2 gün ve 1 gün kala hatırlat";
 "auto.title" = "SideStore ile otomatik yenileme";
 "auto.1" = "Kestirmeler'de Otomasyon'u açın, +'ya dokunup Günün Saati'ni seçin.";
 "auto.2" = "iPhone'un Wi-Fi'da olduğu bir saat, her gün ve Hemen Çalıştır'ı seçin.";
-"auto.3" = "LocalDevVPN'in VPN'i bağlayan işlemini, ardından 5 saniye Bekle'yi ekleyin.";
+"auto.3" = "SideStore'un VPN'ini (WireGuard veya LocalDevVPN) bağlayan işlemi, ardından 5 saniye Bekle'yi ekleyin.";
 "auto.4" = "sidestore:// adresiyle URL'leri Aç'ı, sonra SideStore'un Refresh All Apps işlemini ekleyin.";
 "auto.5" = "Bir kez elle çalıştırıp SideStore'daki tarihi kontrol edin.";
 "auto.open" = "Kestirmeler'i aç";

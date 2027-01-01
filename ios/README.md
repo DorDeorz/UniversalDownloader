@@ -29,6 +29,11 @@ explains how the Shortcuts app renews it by itself.
 | Programs without processes: iOS starts none | `app/ios_process.py` |
 | FFmpeg as libraries (LGPL build) | `native/build_ffmpeg.sh` |
 
+Trimming, subtitles (inside the video), skipping YouTube's sponsors and optional
+sign-ins (Instagram, Reddit, X, TikTok, Facebook, YouTube) work as on the desktop.
+A sign-in happens on the site's own page; its cookies stay in the app's private
+folder on the iPhone.
+
 yt-dlp runs YouTube's JavaScript with the iPhone's own JavaScriptCore.
 Downloads go to **Files › On My iPhone › Orbida**. iOS pauses an app that is not
 on the screen, so a long download needs Orbida open; the screen stays on.

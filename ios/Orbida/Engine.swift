@@ -19,8 +19,14 @@ final class Engine {
                     return
                 }
                 let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                var hidden = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("sign-ins", isDirectory: true)
+                try? FileManager.default.createDirectory(at: hidden, withIntermediateDirectories: true)
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try? hidden.setResourceValues(values)
                 done.resume(returning: Self.call([
-                    "do": "setup", "documents": Self.documents.path, "caches": caches.path,
+                    "do": "setup", "documents": Self.documents.path, "caches": caches.path, "private": hidden.path,
                     "language": Bundle.main.preferredLocalizations.first ?? "en",
                     "allow_local": ProcessInfo.processInfo.environment["ORBIDA_SELFTEST"] != nil,
                 ]))

@@ -23,6 +23,10 @@ on:
     paths: *paths
   workflow_dispatch:
 
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

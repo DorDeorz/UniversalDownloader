@@ -16,6 +16,7 @@ import ios_process
 
 _log = logging.getLogger("orbida.ios")
 VISITOR = "iphone"
+NO_TRIM = "trim_playlist"
 TOOLS_FOLDER = "/orbida"  # the programs are inside the app; only their names count
 
 downloads = None
@@ -32,22 +33,7 @@ def _unique(folder, name):
     return path
 
 
-def h264_encoder(video):
-    """The iPhone's own H.264 encoder (x264 is GPL and not in this FFmpeg).
-
-    On iOS it takes a bitrate, not a quality: about 0.1 bit per pixel, 6 Mbit/s at 1080p30.
-    """
-    try:
-        top, bottom = (int(part) for part in video["avg_frame_rate"].split("/"))
-        rate = min(max(top / bottom, 24), 60)
-    except (KeyError, ValueError, ZeroDivisionError):
-        rate = 30
-    pixels = (video.get("width") or 1920) * (video.get("height") or 1080)
-    bitrate = min(max(int(pixels * rate * 0.1), 1_000_000), 40_000_000)
-    return ["h264_videotoolbox", "-allow_sw", "1", "-b:v", str(bitrate)]
-
-
-def setup(documents, caches, language, allow_local=False):
+def setup(documents, caches, private, language, allow_local=False):
     """Load yt-dlp and start the download queue; returns the versions for the About text."""
     global downloads, _documents
     import certifi
@@ -56,17 +42,16 @@ def setup(documents, caches, language, allow_local=False):
     import logic
     import media_tools
     import phone_server
-    from yt_dlp.postprocessor.ffmpeg import FFmpegVideoConvertorPP
+    import signins
     from yt_dlp.version import __version__ as ytdlp_version
 
     i18n.set_language(language if language in i18n.LANGUAGES else i18n.FALLBACK)
-    logic.set_platform_options({
+    signins.setup(private, {
         "js_runtimes": {"quickjs": {"path": "qjs"}},
         "cachedir": os.path.join(caches, "yt-dlp"),
     })
-    phone_server.h264_encoder = h264_encoder
-    FFmpegVideoConvertorPP._options = staticmethod(
-        lambda target_ext: ["-c:v", *h264_encoder({}), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"])
+    # The iPhone's own encoder (x264 is GPL); build_ffmpeg.sh makes it choose its bitrate.
+    phone_server.h264_encoder = lambda video: ["h264_videotoolbox"]
     version = media_tools.tool_version("ffmpeg")
     tools = media_tools.ToolStatus(
         True, directory=None, ffmpeg=os.path.join(TOOLS_FOLDER, "ffmpeg"),
@@ -83,33 +68,89 @@ def setup(documents, caches, language, allow_local=False):
             shutil.move(path, target)
             return target
 
+        def _add_entries(self, job, items):
+            if job.extra.get("trim_start") or job.extra.get("trim_end"):
+                raise ValueError(NO_TRIM)
+            super()._add_entries(job, items)
+
+        def _fail(self, job, error):
+            # The app has its own words (and a button) for these two.
+            site = logic.sign_in_offer(error)
+            job.reason = "trim_playlist" if error == NO_TRIM else "sign_in" if site else ""
+            job.site = site or ""
+            super()._fail(job, error)
+
         def _run(self, job):
             super()._run(job)
             self._delete(job)
 
         def list(self, visitor):
             with self._lock:
-                return [{**job.as_dict(), "path": job.path or "", "kind": job.kind}
+                return [{**job.as_dict(), "path": job.path or "", "kind": job.kind,
+                         "reason": getattr(job, "reason", ""), "site": getattr(job, "site", "")}
                         for job in reversed(self.jobs.values())]
 
     if downloads is not None:
         downloads.close()
     downloads = Downloads(manager, os.path.join(caches, "downloads"), allow_local=allow_local)
-    return {"ytdlp": ytdlp_version, "ffmpeg": version, "impersonation": logic.impersonation_available()}
+    return {"ytdlp": ytdlp_version, "ffmpeg": version, "impersonation": logic.impersonation_available(),
+            "sites": signins.signed_in()}
+
+
+def _extra(request):
+    """The chosen options as logic.download_video takes them; raises logic.TrimError."""
+    import i18n
+    import logic
+    extra = {}
+    if request.get("trim"):
+        start, end = request.get("trim_start", ""), request.get("trim_end", "")
+        if logic.parse_trim_range(start, end) is None:
+            raise logic.TrimError(i18n.tr("trim.empty"))
+        extra.update(trim_start=start, trim_end=end)
+    if request.get("subtitles") and request.get("kind") != "audio":
+        # Inside the video: Photos and most players take no separate subtitle files.
+        extra.update(subtitles=True, subtitle_embed=True,
+                     subtitle_langs=logic.subtitle_languages(i18n.current(), request.get("subtitle_langs", "")))
+    if request.get("sponsorblock"):
+        extra.update(sponsorblock=True, sponsorblock_categories=request.get("sponsorblock_categories"))
+    return extra
 
 
 def _add(request):
+    import logic
     import urls
-    from i18n import tr
+    from i18n import tr, tr_message
     try:
-        jobs = downloads.add(VISITOR, request["text"], request.get("kind"), request.get("choice"))
+        jobs = downloads.add(VISITOR, request["text"], request.get("kind"), request.get("choice"), _extra(request))
+    except logic.TrimError as e:
+        return {"error": tr_message(str(e))}
     except urls.UrlError as e:
         return {"error": tr(e.key, **e.values)}
     return {"ids": [job.id for job in jobs]}
 
 
+def _retry(request):
+    """The same download once more, for instance after signing in."""
+    job = downloads.jobs.get(request["id"])
+    if job is None:
+        return {}
+    downloads.remove(VISITOR, job.id)
+    return {"ids": [new.id for new in downloads.add(VISITOR, job.url, job.kind, job.choice, job.extra)]}
+
+
+def _sign_in(request):
+    import signins
+    return {"ok": signins.save(request["site"], request["cookies"]), "sites": signins.signed_in()}
+
+
+def _sign_out(request):
+    import signins
+    signins.forget(request["site"])
+    return {"sites": signins.signed_in()}
+
+
 def _setup(request):
-    return setup(request["documents"], request["caches"], request.get("language", "en"),
+    return setup(request["documents"], request["caches"], request["private"], request.get("language", "en"),
                  bool(request.get("allow_local")))
 
 
@@ -124,6 +165,9 @@ _COMMANDS = {
     "add": _add,
     "jobs": lambda request: {"jobs": downloads.list(VISITOR) if downloads else []},
     "remove": lambda request: {"ok": downloads.remove(VISITOR, request["id"])},
+    "retry": _retry,
+    "sign_in": _sign_in,
+    "sign_out": _sign_out,
     "selftest": _selftest,
 }
 

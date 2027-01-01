@@ -252,6 +252,19 @@ def test_what_an_iphone_plays_is_left_alone():
 
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs FFmpeg")
+def test_converting_keeps_the_subtitles(tmp_path):
+    import threading
+    path, text = str(tmp_path / "clip.mp4"), tmp_path / "a.srt"
+    text.write_text("1\n00:00:00,000 --> 00:00:01,000\nhi\n", encoding="utf-8")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=160x90:d=1:r=10", "-i", str(text),
+                    "-c:v", "mpeg4", "-c:s", "mov_text", path], check=True)
+    tools = media_tools.ToolStatus(True, ffmpeg=shutil.which("ffmpeg"), ffprobe=shutil.which("ffprobe"))
+    assert phone_server.make_playable(path, tools, threading.Event()) is True
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", path], capture_output=True)
+    assert [s["codec_name"] for s in json.loads(probe.stdout)["streams"]] == ["h264", "mov_text"]
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs FFmpeg")
 def test_other_codecs_are_converted_for_the_iphone(tmp_path):
     import threading
     path = str(tmp_path / "clip.mp4")

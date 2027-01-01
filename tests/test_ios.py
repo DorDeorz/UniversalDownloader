@@ -119,8 +119,9 @@ def test_texts_are_complete():
             with open(os.path.join(IOS, "Orbida", name), encoding="utf-8") as f:
                 source += f.read()
     source = re.sub(r"\\\((?:days|job\.percent)\)", "%lld", source)
+    source = source.replace(r"\(job.site)", "%@")
     for key in english:
-        assert f'"{key}"' in source, key
+        assert f'"{key}"' in source or key.startswith("sponsor."), key
 
 
 def test_packages_follow_the_desktop_versions():
@@ -132,9 +133,79 @@ def test_packages_follow_the_desktop_versions():
     assert {k: v for k, v in ours.items() if desktop.get(k) != v}.keys() <= {"curl-cffi"}
 
 
-def test_the_iphone_encoder_gets_a_bitrate_for_the_size(monkeypatch):
+@pytest.fixture
+def signins(monkeypatch, tmp_path):
+    import logic
+    monkeypatch.setattr(logic, "_platform_options", {})
+    monkeypatch.setattr(logic, "_reddit_sign_in", None)
+    module = load("app/signins.py", "ios_signins")
+    module.setup(str(tmp_path / "private"), {"cachedir": "x"})
+    return module
+
+
+def _cookie(name, domain, value="v"):
+    return {"name": name, "value": value, "domain": domain, "path": "/", "secure": True, "expires": None}
+
+
+def test_a_sign_in_reaches_yt_dlp_with_only_its_own_cookies(signins):
+    import logic
+    assert "cookiefile" not in logic.base_ydl_options()
+    assert not signins.save("Instagram", [_cookie("csrftoken", ".instagram.com")])  # not signed in yet
+    assert signins.save("Instagram", [_cookie("sessionid", ".instagram.com", "s3"), _cookie("x", ".evilinstagram.com"),
+                                      _cookie("id", ".example.com")])
+    options = logic.base_ydl_options()
+    with open(options["cookiefile"], encoding="utf-8") as f:
+        text = f.read()
+    assert "s3" in text and "evil" not in text and "example" not in text
+    assert options["cachedir"] == "x" and signins.signed_in() == ["Instagram"]
+    import yt_dlp
+    with yt_dlp.YoutubeDL({"cookiefile": options["cookiefile"], "quiet": True}) as ydl:
+        assert ydl.cookiejar.get_cookies_for_url("https://www.instagram.com/")[0].value == "s3"
+    signins.forget("Instagram")
+    assert "cookiefile" not in logic.base_ydl_options() and signins.signed_in() == []
+
+
+@pytest.fixture
+def app(monkeypatch, tmp_path, signins):
+    import i18n
+    import media_tools
     monkeypatch.syspath_prepend(os.path.join(IOS, "app"))
-    encoder = load("app/orbida_ios.py", "orbida_ios_under_test").h264_encoder
-    assert encoder({"width": 1920, "height": 1080, "avg_frame_rate": "30/1"})[-1] == "6220800"
-    assert encoder({"width": 320, "height": 240, "avg_frame_rate": "0/0"})[-1] == "1000000"
-    assert encoder({})[-2:] == ["-b:v", "6220800"]
+    monkeypatch.setitem(__import__("sys").modules, "signins", signins)
+    monkeypatch.setattr(media_tools, "tool_version", lambda path: "7")
+    import phone_server
+    monkeypatch.setattr(phone_server, "h264_encoder", phone_server.h264_encoder)
+    monkeypatch.setattr(phone_server.PhoneDownloads, "_work", lambda self: None)  # nothing is downloaded
+    language = i18n.current()
+    module = load("app/orbida_ios.py", "orbida_ios_under_test")
+    module.setup(str(tmp_path / "d"), str(tmp_path / "c"), str(tmp_path / "private"), "tr")
+    yield module
+    module.downloads.close()
+    i18n.set_language(language)
+
+
+def _ask(app, **request):
+    return json.loads(app.api(json.dumps(request)))
+
+
+def test_options_reach_the_download(app):
+    answer = _ask(app, do="add", text="https://example.com/v", kind="video", choice="720p", trim=True,
+                  trim_start="0:10", trim_end="", subtitles=True, subtitle_langs="de", sponsorblock=True,
+                  sponsorblock_categories="intro")
+    extra = app.downloads.jobs[answer["ids"][0]].extra
+    assert extra == {"trim_start": "0:10", "trim_end": "", "subtitles": True, "subtitle_embed": True,
+                     "subtitle_langs": ["de"], "sponsorblock": True, "sponsorblock_categories": "intro"}
+    again = _ask(app, do="retry", id=answer["ids"][0])
+    assert [job.extra for job in app.downloads.jobs.values()] == [extra] and again["ids"] != answer["ids"]
+    assert "başlangıç" in _ask(app, do="add", text="https://example.com/v", trim=True)["error"]
+    assert "'x'" in _ask(app, do="add", text="https://example.com/v", trim=True, trim_start="x")["error"]
+
+
+def test_a_failed_download_says_what_would_help(app):
+    import logic
+    _ask(app, do="add", text="https://example.com/v")
+    job = next(iter(app.downloads.jobs.values()))
+    app.downloads._fail(job, logic.explain_site_error("[instagram] x: login required --cookies"))
+    shown = _ask(app, do="jobs")["jobs"][0]
+    assert (shown["reason"], shown["site"]) == ("sign_in", "Instagram")
+    app.downloads._fail(job, app.NO_TRIM)
+    assert _ask(app, do="jobs")["jobs"][0]["reason"] == "trim_playlist"

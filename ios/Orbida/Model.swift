@@ -2,7 +2,7 @@ import Photos
 import SwiftUI
 
 struct Job: Identifiable, Equatable {
-    let id, title, status, error, path, kind: String
+    let id, title, status, error, path, kind, reason, site: String
     let percent: Int
 
     init?(_ value: [String: Any]) {
@@ -13,6 +13,8 @@ struct Job: Identifiable, Equatable {
         error = value["error"] as? String ?? ""
         path = value["path"] as? String ?? ""
         kind = value["kind"] as? String ?? "video"
+        reason = value["reason"] as? String ?? ""
+        site = value["site"] as? String ?? ""
         percent = value["percent"] as? Int ?? 0
     }
 
@@ -42,6 +44,26 @@ final class Model: ObservableObject {
     @Published var autoPhotos = UserDefaults.standard.bool(forKey: "autoPhotos") {
         didSet { UserDefaults.standard.set(autoPhotos, forKey: "autoPhotos") }
     }
+    @Published var trim = ProcessInfo.processInfo.environment["ORBIDA_SCREEN"] == "trim"
+    @Published var trimStart = ""
+    @Published var trimEnd = ""
+    @Published var subtitles = UserDefaults.standard.bool(forKey: "subtitles") {
+        didSet { UserDefaults.standard.set(subtitles, forKey: "subtitles") }
+    }
+    @Published var subtitleLanguages = UserDefaults.standard.string(forKey: "subtitleLanguages") ?? "" {
+        didSet { UserDefaults.standard.set(subtitleLanguages, forKey: "subtitleLanguages") }
+    }
+    @Published var skipSponsors = UserDefaults.standard.bool(forKey: "skipSponsors") {
+        didSet { UserDefaults.standard.set(skipSponsors, forKey: "skipSponsors") }
+    }
+    /// SponsorBlock's names of the parts to cut (formats.SPONSORBLOCK_CATEGORIES).
+    static let allSponsorParts = ["sponsor", "selfpromo", "interaction", "intro", "outro", "music_offtopic"]
+    @Published var sponsorParts = Set(UserDefaults.standard.stringArray(forKey: "sponsorParts") ?? allSponsorParts) {
+        didSet { UserDefaults.standard.set(Array(sponsorParts), forKey: "sponsorParts") }
+    }
+    @Published var signedIn: [String] = []
+    @Published var signingIn: SignInSite?
+    private var retryAfterSignIn: Job?
     @Published var jobs: [Job] = []
     @Published var files: [SavedFile] = []
     @Published var inPhotos: Set<String> = []
@@ -69,6 +91,7 @@ final class Model: ObservableObject {
             return
         }
         versions = "yt-dlp \(answer["ytdlp"] ?? "?") · FFmpeg \(answer["ffmpeg"] ?? "?")"
+        signedIn = answer["sites"] as? [String] ?? []
         ready = true
         if let server = environment["ORBIDA_SELFTEST"] {
             _ = await Engine.shared.send(["do": "selftest", "server": server,
@@ -84,13 +107,19 @@ final class Model: ObservableObject {
 
     func add(_ text: String) async {
         guard ready else { waiting.append(text); return }
-        let answer = await Engine.shared.send(
-            ["do": "add", "text": text, "kind": kind, "choice": kind == "audio" ? audio : quality])
+        let answer = await Engine.shared.send([
+            "do": "add", "text": text, "kind": kind, "choice": kind == "audio" ? audio : quality,
+            "trim": trim, "trim_start": trimStart, "trim_end": trimEnd,
+            "subtitles": subtitles, "subtitle_langs": subtitleLanguages,
+            "sponsorblock": skipSponsors,
+            "sponsorblock_categories": Self.allSponsorParts.filter(sponsorParts.contains).joined(separator: ","),
+        ])
         if let error = answer["error"] as? String {
             message = error
         } else {
             message = nil
             link = ""
+            (trim, trimStart, trimEnd) = (false, "", "")
         }
         await refresh()
     }
@@ -98,6 +127,37 @@ final class Model: ObservableObject {
     func remove(_ job: Job) async {
         _ = await Engine.shared.send(["do": "remove", "id": job.id])
         await refresh()
+    }
+
+    func retry(_ job: Job) async {
+        _ = await Engine.shared.send(["do": "retry", "id": job.id])
+        await refresh()
+    }
+
+    // MARK: Signing in
+
+    func signIn(_ name: String, then job: Job? = nil) {
+        retryAfterSignIn = job
+        signingIn = SignInSite.all.first { $0.name == name }
+    }
+
+    /// Hands the site's cookies to yt-dlp; true once they hold a signed-in session.
+    func finishSignIn(_ site: SignInSite, cookies: [[String: Any]]) async -> Bool {
+        let answer = await Engine.shared.send(["do": "sign_in", "site": site.name, "cookies": cookies])
+        signedIn = answer["sites"] as? [String] ?? signedIn
+        guard answer["ok"] as? Bool == true else { return false }
+        signingIn = nil
+        if let job = retryAfterSignIn {
+            retryAfterSignIn = nil
+            await retry(job)
+        }
+        return true
+    }
+
+    func signOut(_ site: SignInSite) async {
+        await SignInSite.forgetCookies(of: site)
+        let answer = await Engine.shared.send(["do": "sign_out", "site": site.name])
+        signedIn = answer["sites"] as? [String] ?? []
     }
 
     private func refresh() async {

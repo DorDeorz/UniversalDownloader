@@ -5,7 +5,7 @@ struct HomeView: View {
     @EnvironmentObject private var model: Model
     @EnvironmentObject private var renewal: Renewal
     @State private var showRenewal = ProcessInfo.processInfo.environment["ORBIDA_SCREEN"] == "renewal"
-    @State private var showSettings = false
+    @State private var showSettings = ProcessInfo.processInfo.environment["ORBIDA_SCREEN"] == "settings"
     @State private var playing: SavedFile?
     @FocusState private var typing: Bool
 
@@ -35,8 +35,9 @@ struct HomeView: View {
                     .accessibilityLabel(Text("settings.title"))
             }
         }
-        .sheet(isPresented: $showRenewal) { RenewalView() }
+        .sheet(isPresented: $showRenewal) { NavigationStack { RenewalView() } }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(item: $model.signingIn) { SignInView(site: $0) }
         .sheet(item: $playing) { file in
             VideoPlayer(player: AVPlayer(url: file.url)).ignoresSafeArea()
         }
@@ -104,6 +105,8 @@ struct HomeView: View {
             }
             .pickerStyle(.menu).padding(.horizontal, 4)
 
+            options
+
             Button(action: download) {
                 Text(model.ready ? "download" : "starting").font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -119,6 +122,30 @@ struct HomeView: View {
         }
         .padding(16)
         .glass("Card", in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    @ViewBuilder
+    private var options: some View {
+        VStack(spacing: 10) {
+            Toggle("trim", isOn: $model.trim.animation())
+            if model.trim {
+                HStack(spacing: 8) {
+                    timeField("trim.start", text: $model.trimStart)
+                    Text(verbatim: "–").foregroundStyle(Color("Muted"))
+                    timeField("trim.end", text: $model.trimEnd)
+                }
+            }
+            if model.kind == "video" { Toggle("subtitles", isOn: $model.subtitles) }
+            Toggle("sponsors", isOn: $model.skipSponsors)
+        }
+        .foregroundStyle(Color("Muted")).tint(.accentColor).padding(.horizontal, 4)
+    }
+
+    private func timeField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
+        TextField(title, text: text)
+            .keyboardType(.numbersAndPunctuation).autocorrectionDisabled().focused($typing)
+            .foregroundStyle(Color.primary).multilineTextAlignment(.center)
+            .frame(minHeight: 44).inset(in: Capsule())
     }
 
     private var canDownload: Bool {
@@ -141,6 +168,16 @@ private struct JobRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(job.title).font(.subheadline.weight(.semibold)).lineLimit(2)
                 state.font(.footnote).foregroundStyle(job.status == "failed" ? Color.red : Color("Muted"))
+                if job.status == "failed" {
+                    HStack(spacing: 8) {
+                        if job.reason == "sign_in" {
+                            action("signin") { model.signIn(job.site, then: job) }
+                        }
+                        if job.reason != "trim_playlist" {
+                            action("retry") { Task { await model.retry(job) } }
+                        }
+                    }
+                }
                 if job.status == "downloading" { ProgressView(value: Double(job.percent), total: 100) }
             }
             Spacer(minLength: 0)
@@ -154,9 +191,25 @@ private struct JobRow: View {
         .glass("Card", in: RoundedRectangle(cornerRadius: 24))
     }
 
+    private func action(_ title: LocalizedStringKey, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            Text(title).font(.footnote.weight(.semibold))
+                .padding(.horizontal, 16).frame(minHeight: 44).inset(in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var failure: Text {
+        switch job.reason {
+        case "sign_in": return Text("signin.needed \(job.site)")
+        case "trim_playlist": return Text("trim.playlist")
+        default: return Text(job.error)
+        }
+    }
+
     private var state: Text {
         switch job.status {
-        case "failed": return Text(job.error)
+        case "failed": return failure
         case "reading": return Text("state.reading")
         case "downloading": return Text("state.downloading \(job.percent)")
         case "preparing": return Text("state.preparing")

@@ -118,6 +118,7 @@ class Job:
     path: str | None = None
     size: int = 0
     finished: float | None = None
+    extra: dict = field(default_factory=dict)  # the iPhone app's: trim, subtitles...
     item: dict | None = None  # a playlist's entry, already analysed
     id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
     cancel: threading.Event = field(default_factory=threading.Event)
@@ -151,7 +152,7 @@ class PhoneDownloads:
 
     # --- called by the web server's threads -------------------------------
 
-    def add(self, visitor, text, kind, choice):
+    def add(self, visitor, text, kind, choice, extra=None):
         """Queue the links in ``text``; raises urls.UrlError with the reason when there is none."""
         # Share sheets often send "Title https://..."; one bare link may lack its https://.
         links = urls.split_links(text) or [urls.normalize_url(text)]
@@ -160,7 +161,7 @@ class PhoneDownloads:
         choice = choice if choice in choices else choices[0]
         if not self.allow_local and any(is_local_link(link) for link in links):
             raise urls.UrlError("phone.local_link", "Links to devices on the home network are not allowed")
-        jobs = [Job(visitor, link, kind, choice) for link in links[:MAX_ENTRIES]]
+        jobs = [Job(visitor, link, kind, choice, extra=dict(extra or {})) for link in links[:MAX_ENTRIES]]
         with self._lock:
             if sum(job.status == WAITING for job in self.jobs.values()) + len(jobs) > MAX_WAITING:
                 raise urls.UrlError("phone.full", "Too many downloads are waiting; try again later")
@@ -281,7 +282,8 @@ class PhoneDownloads:
 
     def _add_entries(self, job, items):
         """A playlist's other entries become downloads of their own, after this one."""
-        entries = [Job(job.visitor, item.url, job.kind, job.choice, title=item.title, item=item.as_dict())
+        entries = [Job(job.visitor, item.url, job.kind, job.choice, title=item.title, extra=dict(job.extra),
+                       item=item.as_dict())
                    for item in items]
         with self._lock:
             # The list shows the newest first, so the playlist's order is kept by adding it backwards.
@@ -296,6 +298,7 @@ class PhoneDownloads:
         audio = job.kind == AUDIO
         options = {
             **self.options(),
+            **job.extra,
             "save_path": self._folder(job),
             "mode": formats.AUDIO_ONLY if audio else formats.VIDEO_AUDIO,
             "format": job.choice if audio else "mp4",
@@ -392,7 +395,7 @@ def make_playable(path, tools, cancel):
             return False
         _log.info("Converting for iPhone: %s", " ".join(args))
         command = [tools.ffmpeg, "-y", "-nostdin", "-loglevel", "error", "-i", path, "-map", "0:v:0", "-map", "0:a:0?",
-                   *args, "-movflags", "+faststart", temp]
+                   "-map", "0:s?", "-c:s", "copy", *args, "-movflags", "+faststart", temp]
         with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                               creationflags=_no_window()) as process:
             while process.poll() is None:

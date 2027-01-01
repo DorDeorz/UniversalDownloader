@@ -29,6 +29,7 @@ targets:
         embed: true
       - sdk: JavaScriptCore.framework
       - sdk: Photos.framework
+      - sdk: WebKit.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.dordeorz.orbida

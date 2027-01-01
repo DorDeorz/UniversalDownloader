@@ -54,12 +54,14 @@ shot() {  # shot <name> <language> <light|dark> [VAR=value ...]
 shot home-dark tr dark SIMCTL_CHILD_ORBIDA_DAYS_LEFT=4.5
 shot home-light en light SIMCTL_CHILD_ORBIDA_DAYS_LEFT=1.5
 shot renewal tr dark SIMCTL_CHILD_ORBIDA_DAYS_LEFT=4.5 SIMCTL_CHILD_ORBIDA_SCREEN=renewal
+shot settings tr light SIMCTL_CHILD_ORBIDA_SCREEN=settings
+shot trim tr dark SIMCTL_CHILD_ORBIDA_SCREEN=trim
 
 python3 - "$OUT/selftest.json" <<'P'
 import json, sys
 checks = json.load(open(sys.argv[1]))["checks"]
 for name, check in checks.items():
     print("ok  " if check["ok"] else "FAIL", name, check["seconds"], check.get("result") or check["error"])
-wanted = {"ffmpeg", "stop", "javascript", "video", "m4a", "mp3", "convert"}
+wanted = {"ffmpeg", "stop", "javascript", "video", "m4a", "mp3", "convert", "trim", "subtitles", "https"}
 sys.exit(any(not checks.get(name, {}).get("ok") for name in wanted))
 P

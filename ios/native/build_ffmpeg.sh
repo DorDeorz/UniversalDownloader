@@ -82,6 +82,19 @@ C
 void orbida_stop(void);
 void orbida_stop(void) { received_sigterm = SIGTERM; received_nb_signals = 3; }
 C
+  # Videos are H.264 unless told otherwise, as in builds with x264. Apple's
+  # encoder takes no quality on iOS, so without a bitrate it gets one for the
+  # picture's size: 0.1 bit per pixel, which is 6 Mbit/s at 1080p30.
+  sed -i '' 's/CONFIG_LIBX264_ENCODER ?/CONFIG_H264_VIDEOTOOLBOX_ENCODER ?/' libavformat/movenc.c
+  grep -q CONFIG_H264_VIDEOTOOLBOX_ENCODER libavformat/movenc.c
+  perl -0pi -e '
+    s/(static av_cold int vtenc_init\(AVCodecContext \*avctx\)\n\{\n(?:    [^\n]*;\n)+)/$1
+    if (!avctx->bit_rate) {
+        double rate = avctx->framerate.num && avctx->framerate.den ? av_q2d(avctx->framerate) : 30;
+        rate = FFMIN(FFMAX(rate, 24), 60);
+        avctx->bit_rate = av_clip64(avctx->width * (int64_t)avctx->height * rate * 0.1, 1000000, 40000000);
+    }
+/ or die; s/("allow_sw"[^\n]*\n\s*\{ \.i64 = )0/${1}1/ or die' libavcodec/videotoolboxenc.c
   # Check HTTPS certificates unless told otherwise (FFmpeg's own default is not to).
   sed -i '' -E '/"tls_verify"/s/\.i64 = 0/.i64 = 1/' libavformat/tls.h
   grep '"tls_verify"' libavformat/tls.h | grep -q 'i64 = 1'

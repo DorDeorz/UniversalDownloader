@@ -22,3 +22,13 @@ The tools' folder is passed to yt-dlp as `ffmpeg_location` (a folder, so
 ffprobe is found next to ffmpeg) and put first on this process's `PATH`:
 yt-dlp's check for partial (trimmed) downloads only looks on `PATH`, so
 without it trimming failed with "ffmpeg is not installed" in the packaged app.
+
+## Trimmed downloads
+
+FFmpeg reads a trimmed part from the site itself, sound and picture over
+separate connections. If one is dropped, plain FFmpeg finishes the other
+track and reports success, which left files whose sound stopped partway.
+`logic.RECONNECT_ARGS` makes it reconnect, and `logic.TrimCheck` measures
+both tracks of the downloaded part: a short one is downloaded again once,
+and the item fails if it is short at a different place again. A track that
+ends at the same place twice ends there in the source and is kept.

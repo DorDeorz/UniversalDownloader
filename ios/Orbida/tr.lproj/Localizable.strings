@@ -19,8 +19,8 @@
 "delete.ask" = "Bu dosya Orbida'dan silinsin mi? Fotoğraflar'daki kopyası kalır.";
 "share" = "Paylaş";
 "done" = "Bitti";
-"photos.save" = "Fotoğraflar'a kaydet";
-"photos.saved" = "Fotoğraflar'da";
+"photos.save" = "Kaydet";
+"photos.saved" = "Kaydedildi";
 "photos.denied" = "Orbida'nın Fotoğraflar'a ekleme izni yok. Ayarlar › Uygulamalar › Orbida › Fotoğraflar'dan izin verin.";
 "photos.failed" = "Video Fotoğraflar'a kaydedilemedi.";
 "renew.title" = "Orbida'yı yenileme";
@@ -58,3 +58,4 @@
 "share.1" = "Kestirmeler'de yeni kestirme yapın ve Paylaşma Sayfasında Göster'i açın (URL ve metin).";
 "share.2" = "Kestirme Girdisi ile URL Kodla işlemini ekleyin.";
 "share.3" = "URL'leri Aç'ı ekleyin: orbida://add?link= ve ardından kodlanmış metin.";
+"photos.hint" = "Videoyu Fotoğraflar'a ekler";

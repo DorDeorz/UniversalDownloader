@@ -198,6 +198,7 @@ private struct FileRow: View {
                                    systemImage: saved ? "checkmark" : "photo.badge.plus"))
                     }
                     .disabled(saved)
+                    .accessibilityHint(Text("photos.hint"))
                 }
                 ShareLink(item: file.url) { pill(Label("share", systemImage: "square.and.arrow.up")) }
                 Button { confirming = true } label: {

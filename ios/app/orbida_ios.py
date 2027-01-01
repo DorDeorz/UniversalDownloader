@@ -32,6 +32,21 @@ def _unique(folder, name):
     return path
 
 
+def h264_encoder(video):
+    """The iPhone's own H.264 encoder (x264 is GPL and not in this FFmpeg).
+
+    On iOS it takes a bitrate, not a quality: about 0.1 bit per pixel, 6 Mbit/s at 1080p30.
+    """
+    try:
+        top, bottom = (int(part) for part in video["avg_frame_rate"].split("/"))
+        rate = min(max(top / bottom, 24), 60)
+    except (KeyError, ValueError, ZeroDivisionError):
+        rate = 30
+    pixels = (video.get("width") or 1920) * (video.get("height") or 1080)
+    bitrate = min(max(int(pixels * rate * 0.1), 1_000_000), 40_000_000)
+    return ["h264_videotoolbox", "-allow_sw", "1", "-b:v", str(bitrate)]
+
+
 def setup(documents, caches, language, allow_local=False):
     """Load yt-dlp and start the download queue; returns the versions for the About text."""
     global downloads, _documents
@@ -41,6 +56,7 @@ def setup(documents, caches, language, allow_local=False):
     import logic
     import media_tools
     import phone_server
+    from yt_dlp.postprocessor.ffmpeg import FFmpegVideoConvertorPP
     from yt_dlp.version import __version__ as ytdlp_version
 
     i18n.set_language(language if language in i18n.LANGUAGES else i18n.FALLBACK)
@@ -48,8 +64,9 @@ def setup(documents, caches, language, allow_local=False):
         "js_runtimes": {"quickjs": {"path": "qjs"}},
         "cachedir": os.path.join(caches, "yt-dlp"),
     })
-    # The iPhone's own H.264 encoder; x264 is not in this FFmpeg (GPL).
-    phone_server.H264_ENCODER = ("h264_videotoolbox", "-q:v", "60")
+    phone_server.h264_encoder = h264_encoder
+    FFmpegVideoConvertorPP._options = staticmethod(
+        lambda target_ext: ["-c:v", *h264_encoder({}), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"])
     version = media_tools.tool_version("ffmpeg")
     tools = media_tools.ToolStatus(
         True, directory=None, ffmpeg=os.path.join(TOOLS_FOLDER, "ffmpeg"),

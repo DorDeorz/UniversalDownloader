@@ -130,3 +130,11 @@ def test_packages_follow_the_desktop_versions():
     ours, desktop = pins(os.path.join(IOS, "requirements.txt")), pins(os.path.join(ROOT, "requirements.txt"))
     # curl_cffi has no iOS build of the newest version yet.
     assert {k: v for k, v in ours.items() if desktop.get(k) != v}.keys() <= {"curl-cffi"}
+
+
+def test_the_iphone_encoder_gets_a_bitrate_for_the_size(monkeypatch):
+    monkeypatch.syspath_prepend(os.path.join(IOS, "app"))
+    encoder = load("app/orbida_ios.py", "orbida_ios_under_test").h264_encoder
+    assert encoder({"width": 1920, "height": 1080, "avg_frame_rate": "30/1"})[-1] == "6220800"
+    assert encoder({"width": 320, "height": 240, "avg_frame_rate": "0/0"})[-1] == "1000000"
+    assert encoder({})[-2:] == ["-b:v", "6220800"]

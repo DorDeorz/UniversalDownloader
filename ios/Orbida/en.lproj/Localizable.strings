@@ -19,17 +19,17 @@
 "delete.ask" = "Delete this file from Orbida? A copy in Photos stays.";
 "share" = "Share";
 "done" = "Done";
-"photos.save" = "Save to Photos";
-"photos.saved" = "In Photos";
+"photos.save" = "Save";
+"photos.saved" = "Saved";
 "photos.denied" = "Orbida may not add to Photos. Allow it in Settings › Apps › Orbida › Photos.";
 "photos.failed" = "The video could not be saved to Photos.";
 "renew.title" = "Renew Orbida";
 "renew.today" = "Orbida stops opening today. Renew it now.";
-"renew.days %lld" = "Renew within %lld days";
+"renew.days %lld" = "Days left to renew: %lld";
 "renew.unknown" = "Renewed? Tell Orbida to count again";
 "renew.unknown.long" = "Orbida opens, so it was renewed, but iOS does not say until when. Tap “I renewed it” after the next renewal to count again.";
-"renew.left" = "Time left";
-"renew.count %lld" = "%lld days";
+"renew.left" = "Days left";
+"renew.count %lld" = "%lld";
 "renew.until" = "Opens until";
 "renew.why" = "Apps installed with a free Apple account stop opening after 7 days. Renewing keeps your files and settings.";
 "renew.now" = "Renew now";
@@ -58,3 +58,4 @@
 "share.1" = "In Shortcuts, make a shortcut and turn on Show in Share Sheet (URLs and text).";
 "share.2" = "Add URL Encode with the Shortcut Input.";
 "share.3" = "Add Open URLs: orbida://add?link= followed by the encoded text.";
+"photos.hint" = "Adds the video to Photos";

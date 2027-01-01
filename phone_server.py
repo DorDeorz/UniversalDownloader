@@ -59,7 +59,9 @@ WAITING, READING, DOWNLOADING, PREPARING, READY, FAILED = (
     "waiting", "reading", "downloading", "preparing", "ready", "failed")
 
 # FFmpeg's encoder (and its quality) for videos an iPhone cannot play.
-H264_ENCODER = ("libx264", "-preset", "veryfast", "-crf", "20")
+def h264_encoder(video):
+    """FFmpeg's encoder and its settings for ``video`` (an ffprobe stream); the iPhone app has its own."""
+    return ["libx264", "-preset", "veryfast", "-crf", "20"]
 
 _TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
@@ -371,7 +373,7 @@ def playable_arguments(streams):
     elif codec == "hevc":
         args += ["-c:v", "copy", "-tag:v", "hvc1"]
     else:
-        args += ["-c:v", *H264_ENCODER, "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+        args += ["-c:v", *h264_encoder(video), "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
     args += ["-c:a", "copy"] if not audios or audios[0].get("codec_name") == "aac" else ["-c:a", "aac", "-b:a", "192k"]
     ready = args == ["-c:v", "copy", "-c:a", "copy"] or (
         codec == "hevc" and video.get("codec_tag_string") == "hvc1" and args[-1] == "copy")

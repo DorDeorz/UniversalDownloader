@@ -58,6 +58,9 @@ AUDIO_FORMATS = ("m4a", "mp3")
 WAITING, READING, DOWNLOADING, PREPARING, READY, FAILED = (
     "waiting", "reading", "downloading", "preparing", "ready", "failed")
 
+# FFmpeg's encoder (and its quality) for videos an iPhone cannot play.
+H264_ENCODER = ("libx264", "-preset", "veryfast", "-crf", "20")
+
 _TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
 
@@ -274,7 +277,8 @@ class PhoneDownloads:
             make_playable(result.path, self.manager.ensure_tools(), job.cancel)
         if job.cancel.is_set():
             return
-        job.path, job.size = result.path, os.path.getsize(result.path)
+        job.path = self._keep(result.path)
+        job.size = os.path.getsize(job.path)
         job.fraction, job.finished = 1.0, time.time()
         job.status = READY  # last: the page offers the file from here on
 
@@ -322,6 +326,10 @@ class PhoneDownloads:
     def _folder(self, job):
         return os.path.join(self.folder, job.id)
 
+    def _keep(self, path):
+        """Where a finished file stays; the iPhone app moves it out of the work folder."""
+        return path
+
     def _delete(self, job):
         # On Windows a file the phone is still reading cannot be deleted;
         # the folder is emptied at the next start anyway.
@@ -363,8 +371,7 @@ def playable_arguments(streams):
     elif codec == "hevc":
         args += ["-c:v", "copy", "-tag:v", "hvc1"]
     else:
-        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-                 "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+        args += ["-c:v", *H264_ENCODER, "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
     args += ["-c:a", "copy"] if not audios or audios[0].get("codec_name") == "aac" else ["-c:a", "aac", "-b:a", "192k"]
     ready = args == ["-c:v", "copy", "-c:a", "copy"] or (
         codec == "hevc" and video.get("codec_tag_string") == "hvc1" and args[-1] == "copy")

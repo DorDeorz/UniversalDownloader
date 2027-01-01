@@ -1,0 +1,16 @@
+# Python packages inside the iPhone app, for Python 3.13 on iOS. The versions
+# follow requirements.txt; the compiled ones (brotli, cffi, curl_cffi,
+# pycryptodomex) come as iOS wheels from Flet's index, https://pypi.flet.dev.
+yt-dlp==2026.12.12
+yt-dlp-ejs==0.9.0
+certifi==2026.11.20
+idna==3.21
+mutagen==1.48.1
+requests==2.34.2
+urllib3==2.8.0
+websockets==17.4
+charset-normalizer==3.5.3
+brotli==1.2.1
+pycryptodomex==3.24.2
+cffi==2.1.1
+curl-cffi==0.16.3

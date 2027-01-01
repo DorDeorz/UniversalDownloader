@@ -25,3 +25,6 @@ android/bin/
 firefox/
 # Left by web-ext sign in the source folder.
 browser_extension/.amo-upload-uuid
+# iPhone app build output (ios/stage.py, fetch_deps.sh, XcodeGen).
+ios/.build/
+ios/Orbida.xcodeproj/

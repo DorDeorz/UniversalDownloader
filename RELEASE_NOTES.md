@@ -1,13 +1,22 @@
-**Orbida 1.2.5** downloads Instagram stories again. This release holds both
-apps and the Firefox add-on:
+**Orbida 1.2.6** keeps the sound of trimmed downloads. This release
+holds both apps and the Firefox add-on:
 
-- **Windows:** `Orbida-Setup-1.2.5.exe`, for Windows 10 or 11 (64-bit).
-- **Android:** `Orbida-1.2.5.apk`, for 64-bit ARM phones with Android 7 or newer.
-- **Firefox:** `Orbida-Firefox-1.2.5.xpi`, the browser extension signed by Mozilla.
+- **Windows:** `Orbida-Setup-1.2.6.exe`, for Windows 10 or 11 (64-bit).
+- **Android:** `Orbida-1.2.6.apk`, for 64-bit ARM phones with Android 7 or newer.
+- **Firefox:** `Orbida-Firefox-1.2.6.xpi`, the browser extension signed by Mozilla.
 
 Orbida 1.0 updates itself to this version: on Windows click **Update to
-1.2.5** in the top bar; on Android open Settings › About › Check for
+1.2.6** in the top bar; on Android open Settings › About › Check for
 updates.
+
+## New in 1.2.6
+
+**Both apps:**
+- **Trimmed downloads keep their sound.** When the site dropped the sound's
+  connection while a part of a video was downloaded, the file was saved with
+  the sound missing from there on. Orbida now reconnects and goes on.
+- A trimmed part whose sound or picture still stops early is downloaded once
+  more; if that fails too, it is reported as failed instead of completed.
 
 ## New in 1.2.5
 

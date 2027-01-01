@@ -1,6 +1,9 @@
-**Orbida for Android**, version 1.2.5 (64-bit ARM phones, Android 7 or newer). Not on Google Play; Android's Play Protect may scan it when it is installed.
+**Orbida for Android**, version 1.2.6 (64-bit ARM phones, Android 7 or newer). Not on Google Play; Android's Play Protect may scan it when it is installed.
 
 Coming from an Android preview (UniversalDownloader or Orbida 0.x)? Uninstall it once: 1.0 has a new app id and signing key. From 1.0 on, the app updates itself (Settings › About › Check for updates).
+
+**New in 1.2.6**
+- "Only part of it" keeps the sound: when the site drops the sound's connection, the app reconnects instead of saving a file whose sound stops partway. A part that is still incomplete is downloaded once more, then reported as failed.
 
 **New in 1.2.5**
 - Instagram stories download again (sign in under Settings › Instagram): one story, or an account's stories and highlights as a list. Photo stories cannot be downloaded.

@@ -1,14 +1,14 @@
 # Using Orbida from an iPhone
 
 Apple allows no app like Orbida on iPhones. Instead, Orbida on the PC serves
-a small web page (`phone_server.py`): the phone opens it in Safari, the PC
+a small web page (`phone_server.py`): the phone opens it in its browser, the PC
 downloads the video, and the phone saves the finished file.
 
 ## Setting it up
 
 1. In Orbida, click **iPhone** in the top bar and turn on **Let phones connect**.
 2. If Windows asks about network access, allow **private networks**.
-3. Scan the code with the iPhone's camera. In Safari, Share › Add to Home
+3. Scan the code with the iPhone's camera; it opens in the phone's default browser. Share › Add to Home
    Screen (or a bookmark) keeps the page at hand: turn off **Open as
    Web App** there.
 
@@ -19,9 +19,9 @@ when closed helps). The phone must be on the same network. Away from home,
 
 As a web app on the Home Screen the page cannot save properly: iOS shows the
 file full screen with no way back. The page says so there. To fix it, delete
-the icon and add it again from Safari with **Open as Web App** off.
+the icon and add it again from the browser with **Open as Web App** off.
 
-Safari saves files to Files › Downloads. Share › Save Video moves a video to
+Safari saves files to Files › Downloads, Chrome to the Chrome folder in Files. Share › Save Video moves a video to
 Photos.
 
 ### From the share sheet

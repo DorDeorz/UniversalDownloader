@@ -393,6 +393,6 @@
  "phone.web_preparing": "Preparing for iPhone...",
  "phone.web_save": "Save to phone",
  "phone.web_lost": "Orbida cannot be reached. Check that the PC is on and Orbida is open.",
- "phone.web_tip": "Safari saves files to Files › Downloads. To move a video to Photos, open it there and tap Share › Save Video. Files are deleted from the PC after 24 hours.",
- "phone.web_home": "Saving does not work from this icon. Delete it, scan the code in Orbida on the PC again, and when you choose Share › Add to Home Screen in Safari, turn off “Open as Web App”."
+ "phone.web_tip": "The browser saves to the Files app: Safari to Downloads, Chrome to the Chrome folder. To move a video to Photos, open it there and tap Share › Save Video. Files are deleted from the PC after 24 hours.",
+ "phone.web_home": "Saving does not work from this icon. Delete it, scan the code in Orbida on the PC again, and when you choose Share › Add to Home Screen, turn off “Open as Web App”."
 }

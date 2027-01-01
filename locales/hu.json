@@ -393,6 +393,6 @@
  "phone.web_preparing": "Előkészítés iPhone-ra...",
  "phone.web_save": "Mentés a telefonra",
  "phone.web_lost": "Az Orbida nem érhető el. Ellenőrizze, hogy a gép be van kapcsolva és az Orbida fut.",
- "phone.web_tip": "A Safari a Fájlok › Letöltések mappába ment. Ha a Fotókba tenné a videót, nyissa meg ott, és koppintson a Megosztás › Videó mentése elemre. A fájlok 24 óra múlva törlődnek a gépről.",
- "phone.web_home": "Erről az ikonról nem működik a mentés. Törölje, olvassa be újra a kódot a számítógépen az Orbidában, majd a Safariban a Megosztás › Főképernyőhöz adás résznél kapcsolja ki a webappként való megnyitást."
+ "phone.web_tip": "A böngésző a Fájlok appba ment: a Safari a Letöltések, a Chrome a Chrome mappába. Ha a Fotókba tenné a videót, nyissa meg ott, és koppintson a Megosztás › Videó mentése elemre. A fájlok 24 óra múlva törlődnek a gépről.",
+ "phone.web_home": "Erről az ikonról nem működik a mentés. Törölje, olvassa be újra a kódot a számítógépen az Orbidában, majd a böngészőben a Megosztás › Főképernyőhöz adás résznél kapcsolja ki a webappként való megnyitást."
 }

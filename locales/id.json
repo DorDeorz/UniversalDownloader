@@ -393,6 +393,6 @@
  "phone.web_preparing": "Menyiapkan untuk iPhone...",
  "phone.web_save": "Simpan ke ponsel",
  "phone.web_lost": "Orbida tidak dapat dijangkau. Pastikan PC menyala dan Orbida terbuka.",
- "phone.web_tip": "Safari menyimpan ke File › Unduhan. Untuk memindahkan video ke Foto, buka di sana lalu ketuk Bagikan › Simpan Video. File dihapus dari PC setelah 24 jam.",
- "phone.web_home": "Penyimpanan tidak berfungsi dari ikon ini. Hapus ikon ini, pindai lagi kode di Orbida pada PC, lalu di Safari pada Bagikan › Tambah ke Layar Utama, matikan opsi buka sebagai app web."
+ "phone.web_tip": "Browser menyimpan ke app File: Safari ke Unduhan, Chrome ke folder Chrome. Untuk memindahkan video ke Foto, buka di sana lalu ketuk Bagikan › Simpan Video. File dihapus dari PC setelah 24 jam.",
+ "phone.web_home": "Penyimpanan tidak berfungsi dari ikon ini. Hapus ikon ini, pindai lagi kode di Orbida pada PC, lalu di browser pada Bagikan › Tambah ke Layar Utama, matikan opsi buka sebagai app web."
 }

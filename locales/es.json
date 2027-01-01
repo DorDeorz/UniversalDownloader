@@ -393,6 +393,6 @@
  "phone.web_preparing": "Preparando para iPhone...",
  "phone.web_save": "Guardar en el teléfono",
  "phone.web_lost": "No se puede conectar con Orbida. Comprueba que el PC esté encendido y Orbida abierto.",
- "phone.web_tip": "Safari guarda en Archivos › Descargas. Para pasar un vídeo a Fotos, ábrelo allí y toca Compartir › Guardar vídeo. Los archivos se borran del PC a las 24 horas.",
- "phone.web_home": "Desde este icono no se puede guardar bien. Elimínalo, vuelve a escanear el código en Orbida en el PC y, en Safari, en Compartir › Añadir a pantalla de inicio, desactiva la opción de abrir como app web."
+ "phone.web_tip": "El navegador guarda en la app Archivos: Safari en Descargas y Chrome en la carpeta Chrome. Para pasar un vídeo a Fotos, ábrelo allí y toca Compartir › Guardar vídeo. Los archivos se borran del PC a las 24 horas.",
+ "phone.web_home": "Desde este icono no se puede guardar bien. Elimínalo, vuelve a escanear el código en Orbida en el PC y, en el navegador, en Compartir › Añadir a pantalla de inicio, desactiva la opción de abrir como app web."
 }

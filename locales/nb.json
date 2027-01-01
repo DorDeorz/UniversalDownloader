@@ -393,6 +393,6 @@
  "phone.web_preparing": "Klargjør for iPhone...",
  "phone.web_save": "Lagre på telefonen",
  "phone.web_lost": "Får ikke kontakt med Orbida. Sjekk at PC-en er på og Orbida er åpen.",
- "phone.web_tip": "Safari lagrer i Filer › Nedlastinger. Åpne en video der og trykk på Del › Arkiver video for å legge den i Bilder. Filene slettes fra PC-en etter 24 timer.",
- "phone.web_home": "Lagring fungerer ikke fra dette symbolet. Slett det, skann koden i Orbida på PC-en på nytt, og slå av åpning som nettapp i Safari under Del › Legg til på Hjem-skjerm."
+ "phone.web_tip": "Nettleseren lagrer i Filer-appen: Safari i Nedlastinger, Chrome i Chrome-mappen. Åpne en video der og trykk på Del › Arkiver video for å legge den i Bilder. Filene slettes fra PC-en etter 24 timer.",
+ "phone.web_home": "Lagring fungerer ikke fra dette symbolet. Slett det, skann koden i Orbida på PC-en på nytt, og slå av åpning som nettapp i nettleseren under Del › Legg til på Hjem-skjerm."
 }

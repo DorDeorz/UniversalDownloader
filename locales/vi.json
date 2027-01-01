@@ -393,6 +393,6 @@
  "phone.web_preparing": "Đang chuẩn bị cho iPhone...",
  "phone.web_save": "Lưu vào điện thoại",
  "phone.web_lost": "Không kết nối được với Orbida. Hãy kiểm tra máy tính đang bật và Orbida đang mở.",
- "phone.web_tip": "Safari lưu vào Tệp › Tải về. Để chuyển video sang Ảnh, hãy mở video ở đó rồi chạm Chia sẻ › Lưu video. Tệp bị xóa khỏi máy tính sau 24 giờ.",
- "phone.web_home": "Không thể lưu từ biểu tượng này. Hãy xóa nó, quét lại mã trong Orbida trên máy tính, rồi trong Safari, tại Chia sẻ › Thêm vào Màn hình chính, hãy tắt tùy chọn mở dưới dạng ứng dụng web."
+ "phone.web_tip": "Trình duyệt lưu vào ứng dụng Tệp: Safari vào Tải về, Chrome vào thư mục Chrome. Để chuyển video sang Ảnh, hãy mở video ở đó rồi chạm Chia sẻ › Lưu video. Tệp bị xóa khỏi máy tính sau 24 giờ.",
+ "phone.web_home": "Không thể lưu từ biểu tượng này. Hãy xóa nó, quét lại mã trong Orbida trên máy tính, rồi trong trình duyệt, tại Chia sẻ › Thêm vào Màn hình chính, hãy tắt tùy chọn mở dưới dạng ứng dụng web."
 }

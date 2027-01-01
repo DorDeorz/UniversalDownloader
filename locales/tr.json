@@ -393,6 +393,6 @@
  "phone.web_preparing": "iPhone için hazırlanıyor...",
  "phone.web_save": "Telefona kaydet",
  "phone.web_lost": "Orbida'ya ulaşılamıyor. Bilgisayarın ve Orbida'nın açık olduğundan emin olun.",
- "phone.web_tip": "Safari dosyaları Dosyalar › İndirilenler'e kaydeder. Videoyu Fotoğraflar'a almak için orada açıp Paylaş › Videoyu Kaydet'e dokunun. Dosyalar 24 saat sonra bilgisayardan silinir.",
- "phone.web_home": "Bu simgeyle kaydetme düzgün çalışmaz. Simgeyi silin, bilgisayardaki Orbida'da kodu yeniden okutun ve Safari'de Paylaş › Ana Ekrana Ekle'yi seçince “Web Uygulaması Olarak Aç” seçeneğini kapatın."
+ "phone.web_tip": "Tarayıcı, Dosyalar uygulamasına kaydeder: Safari İndirilenler'e, Chrome ise Chrome klasörüne. Videoyu Fotoğraflar'a almak için orada açıp Paylaş › Videoyu Kaydet'e dokunun. Dosyalar 24 saat sonra bilgisayardan silinir.",
+ "phone.web_home": "Bu simgeyle kaydetme düzgün çalışmaz. Simgeyi silin, bilgisayardaki Orbida'da kodu yeniden okutun ve tarayıcıda Paylaş › Ana Ekrana Ekle'yi seçince “Web Uygulaması Olarak Aç” seçeneğini kapatın."
 }

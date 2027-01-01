@@ -393,6 +393,6 @@
  "phone.web_preparing": "Preparazione per iPhone...",
  "phone.web_save": "Salva sul telefono",
  "phone.web_lost": "Orbida non è raggiungibile. Controlla che il PC sia acceso e Orbida aperto.",
- "phone.web_tip": "Safari salva in File › Download. Per spostare un video in Foto, aprilo lì e tocca Condividi › Salva video. I file vengono eliminati dal PC dopo 24 ore.",
- "phone.web_home": "Da questa icona il salvataggio non funziona. Eliminala, scansiona di nuovo il codice in Orbida sul PC e in Safari, in Condividi › Aggiungi alla schermata Home, disattiva l'apertura come app web."
+ "phone.web_tip": "Il browser salva nell'app File: Safari in Download, Chrome nella cartella Chrome. Per spostare un video in Foto, aprilo lì e tocca Condividi › Salva video. I file vengono eliminati dal PC dopo 24 ore.",
+ "phone.web_home": "Da questa icona il salvataggio non funziona. Eliminala, scansiona di nuovo il codice in Orbida sul PC e nel browser, in Condividi › Aggiungi alla schermata Home, disattiva l'apertura come app web."
 }

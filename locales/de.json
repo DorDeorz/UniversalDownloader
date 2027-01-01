@@ -393,6 +393,6 @@
  "phone.web_preparing": "Wird für das iPhone vorbereitet...",
  "phone.web_save": "Auf dem Telefon sichern",
  "phone.web_lost": "Orbida ist nicht erreichbar. Prüfen Sie, ob der PC an und Orbida geöffnet ist.",
- "phone.web_tip": "Safari speichert unter Dateien › Downloads. Um ein Video in Fotos zu sichern, öffnen Sie es dort und tippen auf Teilen › Video sichern. Nach 24 Stunden werden die Dateien vom PC gelöscht.",
- "phone.web_home": "Über dieses Symbol funktioniert das Sichern nicht. Löschen Sie es, scannen Sie den Code in Orbida am PC erneut und schalten Sie in Safari bei Teilen › Zum Home-Bildschirm die Option zum Öffnen als Web-App aus."
+ "phone.web_tip": "Der Browser sichert in der App „Dateien“: Safari unter Downloads, Chrome im Ordner Chrome. Um ein Video in Fotos zu sichern, öffnen Sie es dort und tippen auf Teilen › Video sichern. Nach 24 Stunden werden die Dateien vom PC gelöscht.",
+ "phone.web_home": "Über dieses Symbol funktioniert das Sichern nicht. Löschen Sie es, scannen Sie den Code in Orbida am PC erneut und schalten Sie im Browser bei Teilen › Zum Home-Bildschirm die Option zum Öffnen als Web-App aus."
 }

@@ -568,7 +568,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_response(206 if part else 200)
             self.send_header("Content-Type", {".mp4": "video/mp4", ".m4a": "audio/mp4", ".mp3": "audio/mpeg"}.get(
                 ext, "application/octet-stream"))
-            # "attachment" makes Safari save the file instead of playing it.
+            # "attachment" makes the browser save the file instead of playing it.
             self.send_header("Content-Disposition",
                              f"attachment; filename=\"orbida{ext}\"; filename*=UTF-8''{quote(name, safe='')}")
             self.send_header("Content-Length", str(end - start + 1))
@@ -706,7 +706,7 @@ let kind = store.get("kind") === "audio" ? "audio" : "video";
 let timer = null, shown = "", lost = false;
 // As a web app on the Home Screen the page has no browser around it, and iOS
 // shows a file it opens with no way back. No page can change that over plain
-// HTTP, so it says how to add an icon that opens Safari. Meanwhile the file
+// HTTP, so it says how to add an icon that opens the browser. Meanwhile the file
 // opens in a window of its own, which can be closed.
 const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 $("home").hidden = !homeScreen;

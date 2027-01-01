@@ -58,11 +58,6 @@ AUDIO_FORMATS = ("m4a", "mp3")
 WAITING, READING, DOWNLOADING, PREPARING, READY, FAILED = (
     "waiting", "reading", "downloading", "preparing", "ready", "failed")
 
-# FFmpeg's encoder (and its quality) for videos an iPhone cannot play.
-def h264_encoder(video):
-    """FFmpeg's encoder and its settings for ``video`` (an ffprobe stream); the iPhone app has its own."""
-    return ["libx264", "-preset", "veryfast", "-crf", "20"]
-
 _TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
 
@@ -352,6 +347,11 @@ class PhoneDownloads:
 
 def _no_window():
     return getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+
+
+def h264_encoder(video):
+    """FFmpeg's H.264 encoder and its quality for ``video`` (an ffprobe stream); the iPhone app has its own."""
+    return ["libx264", "-preset", "veryfast", "-crf", "20"]
 
 
 def playable_arguments(streams):

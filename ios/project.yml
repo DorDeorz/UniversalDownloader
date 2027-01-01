@@ -73,6 +73,7 @@ targets:
             cp "$PROJECT_DIR/.build/ffmpeg/$SDK/$tool.dylib" "$framework/$tool"
             cp "$PROJECT_DIR/.build/Python.xcframework/build/iOS-dylib-Info-template.plist" "$framework/Info.plist"
             plutil -replace CFBundleExecutable -string "$tool" "$framework/Info.plist"
+            plutil -replace CFBundlePackageType -string FMWK "$framework/Info.plist"
             plutil -replace CFBundleIdentifier -string "$PRODUCT_BUNDLE_IDENTIFIER.$tool" "$framework/Info.plist"
             codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$framework"
           done

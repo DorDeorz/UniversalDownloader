@@ -7,13 +7,14 @@ import ssl
 import struct
 import subprocess
 import threading
+import time
 from datetime import datetime
 
 UDID = "00008110-000A1B2C3D4E5F60"
 BUNDLE = "io.github.dordeorz.orbida.TEAM123456"
 LOCKDOWN = 62078
 SERVICES = {"com.apple.mobile.installation_proxy": 50001, "com.apple.misagent": 50002,
-            "com.apple.mobile.house_arrest": 50003}
+            "com.apple.mobile.house_arrest": 50003, "com.apple.mobile.heartbeat": 50004}
 AFC_MAGIC = b"CFA6LPAA"
 
 
@@ -43,7 +44,9 @@ class FakeIPhone:
         self.cert, self.key = _certificate(folder)
         self.listener = socket.create_server(("127.0.0.1", 0))
         self.address = f"127.0.0.1:{self.listener.getsockname()[1]}"
-        self.services = {LOCKDOWN: self._lockdown, 50001: self._apps, 50002: self._misagent, 50003: self._house}
+        self.services = {LOCKDOWN: self._lockdown, 50001: self._apps, 50002: self._misagent, 50003: self._house,
+                         50004: self._heart}
+        self.beating = False  # someone answers the heartbeat
         self.listeners = [self.listener]
         self._listen(self.listener, self._mux)
         if at:  # on the home network at this address, while Apple's service does not list it
@@ -73,6 +76,8 @@ class FakeIPhone:
 
     def _serve(self, connection, handler):
         try:
+            if handler in (self._apps, self._misagent, self._house) and not self._reachable():
+                return
             handler(connection)
         except (OSError, EOFError, struct.error):
             pass
@@ -109,10 +114,11 @@ class FakeIPhone:
             body = plistlib.dumps(answer)
             connection.sendall(struct.pack("<IIII", len(body) + 16, 1, 8, tag) + body)
             if port is not None:
-                if self.drops and port != LOCKDOWN:
+                if self.drops and port not in (LOCKDOWN, 50004):
                     self.drops -= 1
                     return
-                self.services[port](connection)
+                if port in (LOCKDOWN, 50004) or self._reachable():
+                    self.services[port](connection)
                 return
 
     def _device(self):
@@ -159,6 +165,17 @@ class FakeIPhone:
                 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 context.load_cert_chain(self.cert, self.key)
                 connection = context.wrap_socket(connection, server_side=True)
+
+    def _reachable(self):
+        """Over Wi-Fi a real iPhone hangs up on its services while nobody answers its heartbeat."""
+        return self.beating or (self.attached and not self.wifi)
+
+    def _heart(self, connection):
+        while True:
+            self._write(connection, {"Command": "Marco", "Interval": 1})
+            assert self._read(connection) == {"Command": "Polo"}
+            self.beating = True
+            time.sleep(1)
 
     def _apps(self, connection):
         assert self._read(connection)["Command"] == "Lookup"

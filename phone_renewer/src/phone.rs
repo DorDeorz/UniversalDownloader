@@ -3,12 +3,14 @@
 use std::{
     net::{IpAddr, Ipv4Addr},
     pin::Pin,
+    sync::Arc,
     time::Duration,
 };
 
 use idevice::{
     Idevice, IdeviceError, IdeviceService,
     afc::opcode::AfcFopenMode,
+    heartbeat::HeartbeatClient,
     house_arrest::HouseArrestClient,
     installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
@@ -18,7 +20,7 @@ use idevice::{
     usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdDevice},
 };
 use plist::Value;
-use tokio::{net::TcpStream, task::JoinSet, time::timeout};
+use tokio::{net::TcpStream, sync::oneshot, task::JoinSet, time::timeout};
 
 use crate::{Failure, Outcome, profile::Profile};
 
@@ -43,8 +45,8 @@ pub struct Phone {
 }
 
 /// The way to the phone, by cable or over the Wi-Fi.
-#[derive(Debug)]
-pub struct Link(Box<dyn IdeviceProvider>);
+#[derive(Debug, Clone)]
+pub struct Link(Arc<dyn IdeviceProvider>);
 
 impl IdeviceProvider for Link {
     fn connect(&self, port: u16) -> Pin<Box<dyn Future<Output = Result<Idevice, IdeviceError>> + Send>> {
@@ -126,7 +128,7 @@ async fn find_nearby(service: &UsbmuxdAddr, udid: &str, places: &Places) -> Opti
         let provider =
             TcpProvider { addr: IpAddr::V4(ip), scope_id: None, pairing_file: pairing_file.clone(), label: LABEL.into() };
         // Only the phone this pair record belongs to can start a session with it.
-        open(Box::new(provider), udid, Some(ip.to_string())).await.ok()
+        open(Arc::new(provider), udid, Some(ip.to_string())).await.ok()
     };
     if let Some(ip) = places.last
         && timeout(KNOCK, TcpStream::connect((ip, LockdownClient::LOCKDOWND_PORT))).await.is_ok_and(|r| r.is_ok())
@@ -163,7 +165,7 @@ pub async fn find(udid: Option<&str>, places: &Places) -> Outcome<Phone> {
             Connection::Network(ip) => Some(ip.to_string()),
             _ => None,
         };
-        let provider = Box::new(device.to_provider(service.clone(), LABEL));
+        let provider = Arc::new(device.to_provider(service.clone(), LABEL));
         match open(provider, udid, address).await {
             Ok(phone) => return Ok(phone),
             Err(e) => why = Some(e),
@@ -177,7 +179,27 @@ pub async fn find(udid: Option<&str>, places: &Places) -> Outcome<Phone> {
     Err(why.unwrap_or_else(|| Failure::new("no_phone", "no phone by cable or on this Wi-Fi")))
 }
 
-async fn open(provider: Box<dyn IdeviceProvider>, udid: &str, address: Option<String>) -> Outcome<Phone> {
+/// Answers the phone's heartbeat for as long as the program runs. Over Wi-Fi the phone hangs up on
+/// every other service while nobody does.
+async fn keep_beating(link: Link, first: oneshot::Sender<()>) {
+    let mut first = Some(first);
+    loop {
+        if let Ok(mut heart) = HeartbeatClient::connect(&link).await {
+            let mut wait = PATIENCE.as_secs();
+            while let Ok(interval) = heart.get_marco(wait).await
+                && heart.send_polo().await.is_ok()
+            {
+                wait = interval + 10;
+                if let Some(first) = first.take() {
+                    first.send(()).ok();
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
+async fn open(provider: Arc<dyn IdeviceProvider>, udid: &str, address: Option<String>) -> Outcome<Phone> {
     let name = match timeout(PATIENCE, value(&*provider, "DeviceName")).await {
         Ok(name) => name.map_err(|e| match failure(e) {
             // Without a pair record the service answers with an error of its own.
@@ -186,7 +208,16 @@ async fn open(provider: Box<dyn IdeviceProvider>, udid: &str, address: Option<St
         })?,
         Err(_) => return Err(Failure::new("no_phone", "the phone did not answer")),
     };
-    Ok(Phone { udid: udid.to_owned(), name, address, link: Link(provider) })
+    let link = Link(provider);
+    if address.is_some() {
+        let (first, beating) = oneshot::channel();
+        let heart = tokio::spawn(keep_beating(link.clone(), first));
+        if timeout(PATIENCE, beating).await.is_err() {
+            heart.abort();
+            return Err(Failure::new("phone", "the phone's heartbeat was not heard"));
+        }
+    }
+    Ok(Phone { udid: udid.to_owned(), name, address, link })
 }
 
 impl Phone {

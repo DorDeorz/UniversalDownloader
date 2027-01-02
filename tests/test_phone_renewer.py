@@ -43,7 +43,7 @@ def test_renews_the_app_that_is_on_the_phone(run):
     phone, said = run(RENEW, profiles=[OLD])
     assert [m.get("step") for m in said[:-1]] == ["phone", "apple", "sending"]
     assert said[-1] == {"event": "done", "udid": UDID, "name": "Test iPhone", "address": None, "bundle": BUNDLE,
-                        "expires": 1799748000}
+                        "expires": 1799748000, "no_wifi": None}
     assert phone.profiles == [OLD, NEW]
     assert phone.values == {("com.apple.mobile.wireless_lockdown", "EnableWifiConnections"): True}
     assert phone.files == {"/Library/renewed-until.txt": b"1799748000"}

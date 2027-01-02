@@ -145,7 +145,7 @@ class FakeIPhone:
             kind = request["Request"]
             answer = {"Request": kind}
             if kind == "GetValue":
-                answer["Value"] = facts[request["Key"]]
+                answer["Value"] = facts.get(request["Key"]) or self.values[request["Domain"], request["Key"]]
             elif kind == "SetValue":
                 self.values[request["Domain"], request["Key"]] = request["Value"]
             elif kind == "StartSession" and self.locked:

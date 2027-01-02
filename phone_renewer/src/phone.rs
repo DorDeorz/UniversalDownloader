@@ -191,18 +191,26 @@ async fn open(provider: Box<dyn IdeviceProvider>, udid: &str, address: Option<St
 
 impl Phone {
     /// Lets this computer reach the phone over Wi-Fi from now on ("Show this iPhone when on
-    /// Wi-Fi" in Apple's app). Only possible by cable, and not worth failing for.
-    pub async fn allow_wifi(&self) {
+    /// Wi-Fi" in Apple's app). Only possible by cable, and not worth failing for: says why it
+    /// did not work, None when it did or there was nothing to do.
+    pub async fn allow_wifi(&self) -> Option<String> {
         if self.address.is_some() {
-            return;
+            return None;
         }
         let work = async {
             let mut lockdown = LockdownClient::connect(&self.link).await?;
             lockdown.start_session(&self.link.get_pairing_file().await?).await?;
             let domain = Some("com.apple.mobile.wireless_lockdown");
-            lockdown.set_value("EnableWifiConnections", Value::Boolean(true), domain).await
+            lockdown.set_value("EnableWifiConnections", Value::Boolean(true), domain).await?;
+            // The phone may accept the request and still keep its own setting.
+            lockdown.get_value(Some("EnableWifiConnections"), domain).await
         };
-        timeout(PATIENCE, work).await.ok();
+        match timeout(PATIENCE, work).await {
+            Ok(Ok(Value::Boolean(true))) => None,
+            Ok(Ok(kept)) => Some(format!("the phone kept {kept:?}")),
+            Ok(Err(e)) => Some(format!("{e:?}")),
+            Err(_) => Some("the phone did not answer".to_owned()),
+        }
     }
 
     /// The bundle id Orbida has on this phone.

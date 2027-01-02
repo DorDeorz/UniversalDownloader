@@ -165,6 +165,8 @@ def talk(request, on_message=None, answers=None, popen=subprocess.Popen):
             detail = detail.replace(request["email"], "<account>")
         last = dict(last, detail=detail)
         _log.warning("iPhone renewal: %s: %s", last.get("code"), detail)
+    elif last.get("no_wifi"):
+        _log.warning("The iPhone did not allow renewing over Wi-Fi: %s", last["no_wifi"])
     return last
 
 

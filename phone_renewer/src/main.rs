@@ -24,7 +24,7 @@
 //!       wants one line: {"code"} or {"sms": id} or {"devices": true} or {"cancel": true}
 //!   {"event": "certificate", "owner"}
 //!       Apple has no room for another certificate; wants {"replace": true} to revoke this one
-//!   {"event": "done", ...}   or   {"event": "error", "code", "detail"}
+//!   {"event": "done", "no_wifi": why the phone could not be told to allow Wi-Fi, ...}   or   {"event": "error", "code", "detail"}
 
 mod apple;
 mod phone;
@@ -92,7 +92,7 @@ async fn renew(request: &Value) -> Outcome<Value> {
     say(json!({ "event": "step", "step": "phone" }));
     // The phone first: without it there is no reason to sign in to Apple.
     let phone = phone::find(udid.as_deref(), &places(request)).await?;
-    phone.allow_wifi().await;
+    let no_wifi = phone.allow_wifi().await;
     let bundle = phone.app().await?;
     let before = phone.profile_of(&bundle).await?;
 
@@ -110,7 +110,7 @@ async fn renew(request: &Value) -> Outcome<Value> {
     say(json!({ "event": "step", "step": "sending" }));
     phone.send(&new, &bundle).await?;
     Ok(json!({
-        "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": bundle,
+        "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": bundle, "no_wifi": no_wifi,
         "expires": new.expires_unix(),
     }))
 }
@@ -123,7 +123,7 @@ async fn install(request: &Value) -> Outcome<Value> {
     }
     say(json!({ "event": "step", "step": "phone" }));
     let phone = phone::find(text(request, "udid").as_deref(), &places(request)).await?;
-    phone.allow_wifi().await;
+    let no_wifi = phone.allow_wifi().await;
     say(json!({ "event": "step", "step": "apple" }));
     apple::install(&email, request["password"].as_str().filter(|p| !p.is_empty()), &phone, &ipa).await?;
     let bundle = phone.app().await?;
@@ -131,7 +131,7 @@ async fn install(request: &Value) -> Outcome<Value> {
     let profile = profile.ok_or_else(|| Failure::new("install", "the phone has no profile for the app"))?;
     phone.tell_app(&bundle, &profile).await;
     Ok(json!({
-        "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": bundle,
+        "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": bundle, "no_wifi": no_wifi,
         "expires": profile.expires_unix(),
     }))
 }

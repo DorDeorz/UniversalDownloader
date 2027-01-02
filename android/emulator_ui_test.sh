@@ -19,6 +19,10 @@ ACTIVITY="$PKG/org.kivy.android.PythonActivity"
 
 adb uninstall "$PKG" >/dev/null 2>&1  # each CI job signs with its own debug key
 adb install -g "$APK" || exit 1
+# A freshly booted emulator is still announcing the boot and the new package,
+# and can close an app that is started in the middle of that.
+timeout 90 adb shell am wait-for-broadcast-idle >/dev/null 2>&1
+sleep 5
 adb shell am force-stop "$PKG"
 adb logcat -c
 adb shell am start -n "$ACTIVITY" --es selftest_ui 1

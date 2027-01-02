@@ -28,6 +28,10 @@ VIDEO_CONTAINERS = {
     "webm": ["res", "vcodec:vp9", "acodec:opus"],
 }
 
+# For a phone (phone_server.py): iPhones play H.264 but neither VP9 nor, on
+# most models, AV1, so the codec counts more than the resolution.
+IPHONE_SORT = ["vcodec:h264", "res", "acodec:aac"]
+
 # Audio formats: user choice -> (yt-dlp preferredcodec, file extension).
 AUDIO_FORMATS = {
     "mp3": ("mp3", "mp3"),

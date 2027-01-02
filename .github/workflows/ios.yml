@@ -1,0 +1,97 @@
+name: iPhone
+
+# Builds Orbida's iPhone app: first for the simulator, where the app downloads
+# local test videos with the FFmpeg, Python and JavaScript inside it, then for
+# iPhones as Orbida.ipa. The .ipa carries no Apple signature: SideStore or
+# AltStore signs it with the user's own Apple account when installing.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - ".github/workflows/ios.yml"
+      - "android/native/build_tools.sh"
+      - "ios/**"
+      - "formats.py"
+      - "logic.py"
+      - "media_tools.py"
+      - "phone_server.py"
+      - "playlist.py"
+      - "results.py"
+      - "urls.py"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache/restore@v4
+        id: ffmpeg
+        with:
+          path: ios/.build/ffmpeg
+          key: ios-ffmpeg-${{ hashFiles('ios/native/**', 'android/native/build_tools.sh') }}
+      - name: Build FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: ios/native/build_ffmpeg.sh ios/.build/ffmpeg iphonesimulator iphoneos
+      - uses: actions/cache/save@v4
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        with:
+          path: ios/.build/ffmpeg
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+      - name: Python and its packages
+        if: success() || failure()
+        run: ios/fetch_deps.sh iphonesimulator iphoneos
+      - name: Xcode project
+        if: success() || failure()
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install -q xcodegen
+          python ios/stage.py
+          xcodegen --spec ios/project.yml
+      - name: Build for the simulator
+        if: success() || failure()
+        run: >
+          xcodebuild -quiet -project ios/Orbida.xcodeproj -scheme Orbida -configuration Debug
+          -destination "generic/platform=iOS Simulator" -derivedDataPath ios/.build/derived
+          CODE_SIGN_IDENTITY=- build
+      - name: Test in the simulator
+        run: ios/test_simulator.sh ios/.build/derived/Build/Products/Debug-iphonesimulator/Orbida.app ios-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test
+          path: ios-test
+          if-no-files-found: ignore
+      - name: Build for iPhones
+        if: success() || failure()
+        run: |
+          xcodebuild -quiet -project ios/Orbida.xcodeproj -scheme Orbida -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath ios/.build/derived \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir -p Payload
+          cp -R ios/.build/derived/Build/Products/Release-iphoneos/Orbida.app Payload/
+          codesign --force --sign - Payload/Orbida.app/Frameworks/*.framework
+          codesign --force --sign - Payload/Orbida.app
+          zip -qry Orbida.ipa Payload
+          ls -l Orbida.ipa
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: Orbida-ipa
+          path: Orbida.ipa
+          if-no-files-found: error

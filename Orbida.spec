@@ -25,6 +25,9 @@ binaries = [(os.path.join('bin', 'ffmpeg.exe'), 'bin'), (os.path.join('bin', 'ff
 # folder build takes it: in a single EXE it would be unpacked on every start.
 if ONEDIR and os.path.isfile(os.path.join('bin', 'deno.exe')):
     binaries.append((os.path.join('bin', 'deno.exe'), 'bin'))
+# Renews Orbida on the iPhone (phone_renewer/, built by the release workflow).
+if ONEDIR and os.path.isfile(os.path.join('bin', 'orbida-renew.exe')):
+    binaries.append((os.path.join('bin', 'orbida-renew.exe'), 'bin'))
 # pystray picks its backend at run time, so PyInstaller cannot see it.
 hiddenimports = ['pystray._win32']
 for package in ('customtkinter', 'yt_dlp_ejs'):

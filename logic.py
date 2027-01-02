@@ -692,6 +692,8 @@ class DownloadManager:
             'postprocessor_hooks': [on_postprocess],
         })
         ydl_opts.update(plan.options)
+        if options.get('iphone') and mode != formats.AUDIO_ONLY:
+            ydl_opts['format_sort'] = list(formats.IPHONE_SORT)
         # Speed settings (settings.download_speed_options); nothing else from
         # ``options`` reaches yt-dlp directly.
         for key in SPEED_OPTIONS:

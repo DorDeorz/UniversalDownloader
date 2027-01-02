@@ -39,7 +39,8 @@ python_version = "3.11"
 platform = "win32"  # the desktop app is a Windows app (ctypes.windll, winreg)
 files = ["download_archive.py", "download_history.py", "events.py", "filenames.py", "formats.py", "i18n.py",
          "playlist.py", "resume.py", "results.py", "settings.py", "spotify.py", "updates.py", "urls.py",
-         "utils.py", "version.py", "ytdlp_updates.py", "app_setup.py", "logic.py", "media_tools.py"]
+         "utils.py", "version.py", "ytdlp_updates.py", "app_setup.py", "logic.py", "media_tools.py",
+         "phone_server.py", "phone_renewal.py"]
 ignore_missing_imports = true
 follow_imports = "silent"
 check_untyped_defs = true

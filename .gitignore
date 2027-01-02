@@ -17,6 +17,9 @@ htmlcov/
 Thumbs.db
 # Downloaded by the release workflow; not kept in the repository.
 bin/deno.exe
+# Built from phone_renewer/.
+bin/orbida-renew*
+phone_renewer/target/
 # Android preview build output (android/stage.py, buildozer).
 android/.build/
 android/.buildozer/
@@ -25,3 +28,6 @@ android/bin/
 firefox/
 # Left by web-ext sign in the source folder.
 browser_extension/.amo-upload-uuid
+# iPhone app build output (ios/stage.py, fetch_deps.sh, XcodeGen).
+ios/.build/
+ios/Orbida.xcodeproj/

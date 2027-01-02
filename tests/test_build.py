@@ -147,7 +147,7 @@ def test_release_workflow_builds_with_real_tools():
     with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
         workflow = f.read()
     assert "lfs: true" in workflow
-    assert "build_app.py --onedir --require-deno" in workflow
+    assert "build_app.py --onedir --require-deno --require-renewer" in workflow
     assert "installer\\Orbida.iss" in workflow
     # One release holds both apps; the updaters look for these names.
     assert 'gh release create "orbida-v$VERSION"' in workflow

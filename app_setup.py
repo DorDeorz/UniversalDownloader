@@ -158,6 +158,7 @@ def diagnostics(settings=None, tools=None, ytdlp_version=None, log_path=None, li
         values = dict(vars(settings)) if not isinstance(settings, dict) else dict(settings)
         if values.get("proxy"):
             values["proxy"] = "(set)"
+        values.pop("phone_token", None)  # opens the phone page
         values.pop("download_folder", None)
         out.append("Settings: " + json.dumps(values, sort_keys=True, ensure_ascii=False))
     if log_path:

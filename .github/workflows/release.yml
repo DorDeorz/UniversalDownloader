@@ -140,6 +140,22 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\deno.zip" -DestinationPath bin -Force
           bin\deno.exe --version
 
+      # Renews Orbida on the iPhone (phone_renewal.py starts it).
+      - name: Build orbida-renew
+        run: |
+          cargo build --release --locked --manifest-path phone_renewer\Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "cargo failed" }
+          Copy-Item phone_renewer\target\release\orbida-renew.exe bin\
+
+      # Signs in with an address that cannot exist, so Apple's answer is always no.
+      # Apple or the identity server being away must not stop a release.
+      - name: orbida-renew reaches Apple
+        continue-on-error: true
+        run: .venv\Scripts\python -m pytest tests\test_phone_renewer.py -k apple_turns_down
+        env:
+          ORBIDA_RENEW_TEST_BIN: bin\orbida-renew.exe
+          ORBIDA_RENEW_TEST_APPLE: "1"
+
       # The installer ships the signed Firefox add-on when there is one.
       - uses: actions/download-artifact@v4
         if: needs.firefox.outputs.signed == 'true'
@@ -151,7 +167,7 @@ jobs:
         run: |
           $extra = @()
           if ("${{ needs.firefox.outputs.signed }}" -eq "true") { $extra += "--require-firefox" }
-          .venv\Scripts\python build_app.py --onedir --require-deno @extra
+          .venv\Scripts\python build_app.py --onedir --require-deno --require-renewer @extra
 
       - name: Build the installer
         run: |
@@ -172,6 +188,11 @@ jobs:
           & "$dir\_internal\bin\ffmpeg.exe" -version | Select-Object -First 1
           & "$dir\_internal\bin\ffprobe.exe" -version | Select-Object -First 1
           & "$dir\_internal\bin\deno.exe" --version
+          $said = '{"do": "find"}' | & "$dir\_internal\bin\orbida-renew.exe"
+          if ("$said" -notmatch "no_service") { throw "orbida-renew said: $said" }
+          $global:LASTEXITCODE = 0  # it ends with 1 after an error, as it should
+          $renew = Start-Process $exe -ArgumentList "--renew-phone" -PassThru -Wait
+          if ($renew.ExitCode -ne 0) { throw "The hourly iPhone run ended with $($renew.ExitCode)" }
           $app = Start-Process $exe -PassThru
           Start-Sleep -Seconds 20
           if ($app.HasExited) { throw "The app exited at startup with code $($app.ExitCode)" }

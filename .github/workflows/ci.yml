@@ -39,6 +39,16 @@ jobs:
       - name: Test (Windows)
         if: runner.os == 'Windows'
         run: python -m pytest
+        env:
+          ORBIDA_TEST_TASK: "1"  # registers and removes the hourly iPhone task
+
+      # The program that renews Orbida on the iPhone, against a pretend iPhone.
+      - name: Build and test orbida-renew
+        if: runner.os == 'Linux'
+        run: |
+          cargo test --locked --features fake-apple --manifest-path phone_renewer/Cargo.toml
+          cargo build --locked --features fake-apple --manifest-path phone_renewer/Cargo.toml
+          ORBIDA_RENEW_TEST_BIN=phone_renewer/target/debug/orbida-renew python -m pytest tests/test_phone_renewer.py
 
       # The UI tests drive a real Tk window, so give Linux a virtual display.
       # FFmpeg enables the end-to-end download tests (served locally, no internet).

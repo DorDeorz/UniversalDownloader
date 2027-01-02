@@ -69,6 +69,17 @@ def check_deno(path, run=subprocess.run):
     return None
 
 
+def check_renewer(path, run=subprocess.run):
+    """Error text if ``path`` is not an orbida-renew that runs (phone_renewer/)."""
+    if not os.path.isfile(path):
+        return f"{path} not found"
+    try:
+        result = run([path], input="{}\n", capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"{path} does not run: {e}"
+    return None if "unknown request" in result.stdout else f"{path} does not answer like orbida-renew"
+
+
 def check_impersonation(available=None):
     """Error text when yt-dlp cannot impersonate a browser (no curl_cffi)."""
     if available is None:
@@ -88,7 +99,7 @@ def check_tray(find_spec=importlib.util.find_spec):
 
 
 def preflight(root=ROOT, run=subprocess.run, require_windows=True, require_deno=False, require_firefox=False,
-              impersonation=None):
+              impersonation=None, require_renewer=False):
     """All problems that must be fixed before building."""
     problems = []
     if require_windows and sys.platform != "win32":
@@ -117,6 +128,10 @@ def preflight(root=ROOT, run=subprocess.run, require_windows=True, require_deno=
         deno = check_deno(os.path.join(bin_dir, "deno.exe"), run)
         if deno:
             problems.append(deno)
+    if require_renewer:
+        renewer = check_renewer(os.path.join(bin_dir, "orbida-renew.exe"), run)
+        if renewer:
+            problems.append(renewer)
     xpi = os.path.join(root, "firefox", "Orbida.xpi")
     if require_firefox and not os.path.isfile(xpi):
         problems.append(f"{xpi} not found (the signed Firefox add-on)")
@@ -150,6 +165,9 @@ def write_manifest(exe_path, dist=DIST, root=ROOT):
     deno = os.path.join(root, "bin", "deno.exe")
     if os.path.isfile(deno):
         files.append(deno)
+    renewer = os.path.join(root, "bin", "orbida-renew.exe")
+    if os.path.isfile(renewer):
+        files.append(renewer)
     xpi = os.path.join(root, "firefox", "Orbida.xpi")
     if os.path.isfile(xpi):
         files.append(xpi)
@@ -189,8 +207,10 @@ def main(argv=None):
     parser.add_argument("--onedir", action="store_true", help="build a folder for the installer")
     parser.add_argument("--require-deno", action="store_true", help="fail unless bin\\deno.exe works")
     parser.add_argument("--require-firefox", action="store_true", help="fail unless firefox\\Orbida.xpi is signed")
+    parser.add_argument("--require-renewer", action="store_true", help="fail unless bin\\orbida-renew.exe works")
     args = parser.parse_args(argv)
-    problems = preflight(require_deno=args.require_deno, require_firefox=args.require_firefox)
+    problems = preflight(require_deno=args.require_deno, require_firefox=args.require_firefox,
+                         require_renewer=args.require_renewer)
     if problems:
         print("Cannot build:")
         for problem in problems:

@@ -116,6 +116,8 @@ On Windows, see [docs/updates.md](docs/updates.md) for the details.
 
 ### Windows
 
+- **Use it from an iPhone.** Click **iPhone**, scan the code, and the phone
+  opens a page that downloads through this PC ([docs/phone.md](docs/phone.md)).
 - **Browser extension** for Chrome, Edge, Brave, Opera and Firefox (see below).
 - **Posts that need an account** (NSFW Reddit posts, most of Instagram,
   age-restricted YouTube videos). Turn on **Use my browser's sign-in**

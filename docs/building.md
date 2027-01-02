@@ -84,7 +84,8 @@ of both apps read the latest such release (see [updates.md](updates.md)).
    installer ships and Settings › Browser extension › **Add to Firefox**
    opens in Firefox.
 2. **Windows** (`windows-latest`): checks out with Git LFS, so the real FFmpeg
-   and ffprobe are used; downloads the latest Deno; builds the folder and the
+   and ffprobe are used; downloads the latest Deno; builds
+   `orbida-renew` (docs/phone-renewal.md) with Rust; builds the folder and the
    installer; installs it silently, runs FFmpeg, ffprobe and Deno from the
    installed folder, starts the app and checks it is still running after 20
    seconds, then uninstalls it. It then installs again and lets the running

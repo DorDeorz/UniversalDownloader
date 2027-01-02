@@ -2,6 +2,9 @@ import os
 import sys
 
 import app_setup
+import i18n
+import phone_renewal
+import settings
 from version import DISPLAY_NAME
 
 
@@ -10,6 +13,11 @@ def main():
     app_setup.log_uncaught_errors()
     app_setup.use_downloaded_ytdlp()  # before ui imports yt_dlp
     app_setup.set_app_user_model_id()
+    if phone_renewal.ARGUMENT in sys.argv[1:]:
+        # Started every hour by Windows: no window, and it may run beside an open Orbida.
+        i18n.set_language(settings.load(os.path.join(app_setup.data_dir(), "settings.json"), "").language)
+        phone_renewal.background()
+        return 0
     instance = app_setup.SingleInstance()
     # A link from the browser extension (orbida://download?url=...) or a command line.
     link = app_setup.link_from_args(sys.argv[1:])

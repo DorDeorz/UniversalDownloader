@@ -33,7 +33,7 @@ const PATIENCE_WITH_CODE: Duration = Duration::from_secs(15 * 60);
 /// A profile with less than this left is not a new one.
 const FRESH: Duration = Duration::from_secs(6 * 24 * 3600 + 12 * 3600);
 /// Apple's answers that mean the address or the password is wrong, or the account is locked.
-const BAD_LOGIN: [i64; 5] = [-20101, -20209, -22406, -20751, -21669];
+const BAD_LOGIN: [i64; 6] = [-20101, -20970, -20209, -22406, -20751, -21669];
 
 fn store() -> KeyringStorage {
     KeyringStorage::new(STORE.into())

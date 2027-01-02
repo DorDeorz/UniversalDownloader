@@ -190,6 +190,7 @@ jobs:
           & "$dir\_internal\bin\deno.exe" --version
           $said = '{"do": "find"}' | & "$dir\_internal\bin\orbida-renew.exe"
           if ("$said" -notmatch "no_service") { throw "orbida-renew said: $said" }
+          $global:LASTEXITCODE = 0  # it ends with 1 after an error, as it should
           $renew = Start-Process $exe -ArgumentList "--renew-phone" -PassThru -Wait
           if ($renew.ExitCode -ne 0) { throw "The hourly iPhone run ended with $($renew.ExitCode)" }
           $app = Start-Process $exe -PassThru

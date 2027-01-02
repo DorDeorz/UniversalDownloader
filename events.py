@@ -31,6 +31,7 @@ CONNECTION_TESTED = "connection_tested"  # payload: seconds (or None), error (or
 LINK_RECEIVED = "link_received"      # payload: url (from the browser extension)
 TRAY_SHOW = "tray_show"              # no payload (the tray icon was clicked)
 PHONE_BUSY = "phone_busy"            # payload: busy (a download for a phone runs)
+PHONE_RENEWAL = "phone_renewal"      # payload: message (from orbida-renew, phone_renewal.py)
 TRAY_QUIT = "tray_quit"              # no payload (Quit in the tray icon's menu)
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")

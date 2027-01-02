@@ -7,7 +7,8 @@ import UserNotifications
 /// The end date is in the profile inside the app, but SideStore and AltStore
 /// may renew an app without replacing that file, and iOS does not tell an
 /// app its new date. So the later one counts: the profile's date, or 7 days
-/// after the user said they renewed it.
+/// after the user said they renewed it, or the date Orbida on the PC left
+/// here when it renewed the app (phone_renewer/src/phone.rs).
 @MainActor
 final class Renewal: ObservableObject {
     static let week: TimeInterval = 7 * 24 * 3600
@@ -31,10 +32,19 @@ final class Renewal: ObservableObject {
         return plist["ExpirationDate"] as? Date
     }
 
-    private func update() {
+    private static func dateFromPC() -> Date? {
+        guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first,
+              let text = try? String(contentsOf: library.appendingPathComponent("renewed-until.txt"), encoding: .utf8),
+              let seconds = TimeInterval(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    /// Also called when the app comes back to the front: the PC may have renewed it meanwhile.
+    func update() {
         guard let profile = Self.profileDate() else { return }
         let renewed = UserDefaults.standard.object(forKey: "renewed") as? Date
-        expires = max(profile, renewed?.addingTimeInterval(Self.week) ?? profile)
+        expires = max(profile, renewed?.addingTimeInterval(Self.week) ?? profile, Self.dateFromPC() ?? profile)
     }
 
     /// Whole days left; nil when the date has passed yet the app opened, so it was renewed since.

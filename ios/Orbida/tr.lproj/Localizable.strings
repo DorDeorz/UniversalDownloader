@@ -36,7 +36,7 @@
 "renew.sidestore" = "SideStore'u aç";
 "renew.altstore" = "AltStore'u aç";
 "renew.done" = "Yeniledim";
-"renew.now.note" = "SideStore için önce VPN'ini açın (WireGuard, hâlâ varsa LocalDevVPN), sonra My Apps › Refresh All'a dokunun. AltStore için AltServer çalışan bilgisayar aynı Wi-Fi'da olmalı.";
+"renew.now.note" = "Bilgisayardaki Orbida da aynı Wi-Fi'dayken kendisi yenileyebilir: iPhone › iPhone'da yenileme. SideStore için önce VPN'ini açın (WireGuard, hâlâ varsa LocalDevVPN), sonra My Apps › Refresh All'a dokunun. AltStore için AltServer çalışan bilgisayar aynı Wi-Fi'da olmalı.";
 "renew.reminders" = "2 gün ve 1 gün kala hatırlat";
 "auto.title" = "Otomatik yenileme (LocalDevVPN gerekir)";
 "auto.1" = "Kestirmeler'de Otomasyon'u açın, +'ya dokunup Günün Saati'ni seçin.";

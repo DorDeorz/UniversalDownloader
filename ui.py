@@ -25,6 +25,7 @@ import formats
 import i18n
 import logic
 import media_tools
+import phone_renewal
 import phone_server
 import playlist
 import settings as settings_store
@@ -1823,6 +1824,9 @@ class PhoneDialog(ctk.CTkToplevel):
         self.lbl_note.grid(row=3, column=0, sticky="ew", padx=20, pady=(8, 0))
         buttons = ctk.CTkFrame(self, fg_color="transparent")
         buttons.grid(row=4, column=0, sticky="e", padx=20, pady=(8, 18))
+        self.btn_renew = secondary_button(buttons, tr("renew.title"), self.app.open_phone_renewal)
+        if phone_renewal.program() is not None:
+            self.btn_renew.pack(side="left", padx=(0, 8))
         self.btn_new = secondary_button(buttons, tr("phone.new_link"), self.new_link)
         self.btn_new.pack(side="left", padx=(0, 8))
         self.btn_close = secondary_button(buttons, tr("extension.close"), self.destroy)
@@ -1897,6 +1901,179 @@ class PhoneDialog(ctk.CTkToplevel):
         error = self.app.new_phone_link()
         self.lbl_note.configure(text=tr("phone.error", error=error) if error else tr("phone.new_link_done"))
         self.refresh()
+
+
+class RenewalDialog(ctk.CTkToplevel):
+    """Renews the Orbida app on the iPhone, now and by itself from then on (phone_renewal.py)."""
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.app = app
+        self.state_now = phone_renewal.load()
+        self.session = None     # the renewal that runs
+        self.asking = False     # it waits for Apple's code
+        self.numbers = []       # the phone numbers Apple can text it to
+        self.title(tr("renew.title"))
+        self.configure(fg_color=BG)
+        self.transient(app)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+        ctk.CTkLabel(self, text=tr("renew.title"), font=font(17, "bold"), text_color=TEXT,
+                     anchor="w").grid(row=0, column=0, sticky="ew", padx=20, pady=(18, 8))
+        body = card(self)
+        body.grid(row=1, column=0, sticky="nsew", padx=20)
+        body.grid_columnconfigure(0, weight=1)
+        self.lbl_intro = self._label(body, "", TEXT)
+        self.lbl_intro.grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 8))
+        self.ent_email = self._entry(body, tr("renew.email"))
+        self.ent_password = self._entry(body, tr("renew.password"), show="\u2022")
+        self.ent_code = self._entry(body, tr("renew.code_field"))
+        self.btn_sms = secondary_button(body, tr("renew.send_sms"), self.send_sms, height=30)
+        self.lbl_privacy = self._label(body, tr("renew.privacy"), MUTED, 12)
+        self.sw_auto = switch(body, tr("renew.switch"), self._toggle)
+        self.lbl_auto = self._label(body, tr("renew.switch_hint"), MUTED, 12)
+        self.lbl_note = self._label(self, "", TEXT)
+        self.lbl_note.grid(row=2, column=0, sticky="ew", padx=20, pady=(10, 0))
+        buttons = ctk.CTkFrame(self, fg_color="transparent")
+        buttons.grid(row=3, column=0, sticky="e", padx=20, pady=(10, 18))
+        self.btn_forget = secondary_button(buttons, tr("renew.forget"), self.forget)
+        self.btn_close = secondary_button(buttons, tr("extension.close"), self.destroy)
+        self.btn_close.pack(side="left", padx=(0, 8))
+        self.btn_go = primary_button(buttons, "", self.go)
+        self.btn_go.pack(side="left")
+        for entry in (self.ent_email, self.ent_password, self.ent_code):
+            entry.bind("<Return>", lambda _e: self.go())
+        if self.state_now.error:
+            self.lbl_note.configure(text=phone_renewal.error_text(self.state_now.error))
+        set_window_icon(self)
+        self.after(200, lambda: set_window_icon(self))
+        self.refresh()
+        self.lift()
+
+    @staticmethod
+    def _label(parent, text, colour, size=13):
+        return ctk.CTkLabel(parent, text=text, font=font(size), text_color=colour, anchor="w", justify="left",
+                            wraplength=440)
+
+    @staticmethod
+    def _entry(parent, placeholder, **kw):
+        return ctk.CTkEntry(parent, placeholder_text=placeholder, font=font(13), fg_color=FIELD, border_width=0,
+                            height=36, corner_radius=FIELD_RADIUS, **kw)
+
+    def _needs_sign_in(self):
+        return not self.state_now.email or self.state_now.error in ("bad_login", "other_account", "store")
+
+    def refresh(self):
+        """Show what belongs to the moment: signing in, Apple's code, or how long the app still opens."""
+        sign_in, state = self._needs_sign_in(), self.state_now
+        for widget in (self.ent_email, self.ent_password, self.ent_code, self.btn_sms, self.lbl_privacy, self.sw_auto,
+                       self.lbl_auto):
+            widget.grid_remove()
+        self.btn_forget.pack_forget()
+        place = dict(column=0, sticky="ew", padx=16)
+        if self.asking:
+            self.lbl_intro.configure(text=tr("renew.code_sms" if self.asking == "sms" else "renew.code"))
+            self.ent_code.grid(row=1, pady=(0, 8), **place)
+            if self.numbers:
+                self.btn_sms.grid(row=2, column=0, sticky="w", padx=16, pady=(0, 14))
+            self.ent_code.focus_set()
+        elif sign_in:
+            self.lbl_intro.configure(text=tr("renew.intro") + "\n\n" + tr("renew.first"))
+            self.ent_email.grid(row=1, pady=(0, 8), **place)
+            self.ent_password.grid(row=2, pady=(0, 8), **place)
+            self.lbl_privacy.grid(row=3, pady=(0, 14), **place)
+        else:
+            self.lbl_intro.configure(text=tr("renew.until", name=state.name or "iPhone",
+                                             date=phone_renewal.date_text(state.expires)))
+        if not self.asking and not sign_in:
+            if phone_renewal.can_schedule():
+                self.sw_auto.select() if phone_renewal.scheduled() else self.sw_auto.deselect()
+                self.sw_auto.grid(row=4, column=0, sticky="w", padx=16, pady=(4, 2))
+                self.lbl_auto.grid(row=5, pady=(0, 14), **place)
+            if self.session is None:
+                self.btn_forget.pack(side="left", padx=(0, 8), before=self.btn_close)
+        busy = self.session is not None and not self.asking
+        for entry in (self.ent_email, self.ent_password):
+            entry.configure(state="disabled" if busy else "normal")
+        self.btn_go.configure(text=tr("renew.confirm" if self.asking else "renew.connect" if sign_in else "renew.now"))
+        set_primary_state(self.btn_go, "disabled" if busy else "normal")
+        fit_dialog(self, (520, 520 if sign_in and not self.asking else 340), (440, 300))
+
+    def go(self):
+        """The main button: send the code, or start a renewal."""
+        if self.asking:
+            code = "".join(self.ent_code.get().split())
+            if code and self.session is not None:
+                self._answer({"code": code})
+            return
+        if self.session is not None:
+            return
+        state, password = self.state_now, ""
+        if self._needs_sign_in():
+            email, password = self.ent_email.get().strip().lower(), self.ent_password.get()
+            if "@" not in email or not password:
+                self.lbl_note.configure(text=tr("renew.fill_in"))
+                return
+            if email != state.email:
+                state = phone_renewal.State(email=email)
+        self.lbl_note.configure(text=tr("renew.step_phone"))
+        self.session = phone_renewal.Session(
+            lambda message: self.app.events.post(events.PHONE_RENEWAL, message=message), state, password)
+        self.refresh()
+
+    def _answer(self, answer):
+        self.asking = False
+        self.ent_code.delete(0, "end")
+        self.lbl_note.configure(text=tr("renew.step_apple"))
+        self.session.answers.put(answer)
+        self.refresh()
+
+    def send_sms(self):
+        if self.asking and self.numbers:
+            self._answer({"sms": self.numbers[0]["id"]})
+
+    def on_message(self, message):
+        """A message from orbida-renew, on the main thread."""
+        if message["event"] == "step":
+            self.lbl_note.configure(text=tr(f"renew.step_{message['step']}"))
+            return
+        if message["event"] == "code":
+            self.asking = "sms" if message["sms"] else "device"
+            self.numbers = message["numbers"]
+            self.lbl_note.configure(text=message["error"] or "")
+            self.refresh()
+            return
+        first = not phone_renewal.scheduled() if message["event"] == "done" and phone_renewal.can_schedule() else False
+        self.session, self.asking = None, False
+        self.state_now = phone_renewal.load()
+        if message["event"] == "done":
+            self.ent_password.configure(state="normal")  # a disabled field keeps its text
+            self.ent_password.delete(0, "end")
+            note = tr("renew.done", date=phone_renewal.date_text(message["expires"]))
+            error = phone_renewal.schedule(True) if first else None
+            if error:
+                note += "\n" + tr("renew.task_error", error=error)
+        else:
+            note = phone_renewal.error_text(message["code"], message.get("detail", ""))
+        self.lbl_note.configure(text=note)
+        self.refresh()
+
+    def _toggle(self):
+        error = phone_renewal.schedule(bool(self.sw_auto.get()))
+        self.lbl_note.configure(text=tr("renew.task_error", error=error) if error else "")
+        self.refresh()
+
+    def forget(self):
+        phone_renewal.schedule(False)
+        phone_renewal.forget(self.state_now)
+        self.state_now = phone_renewal.State()
+        self.lbl_note.configure(text=tr("renew.forgotten"))
+        self.refresh()
+
+    def destroy(self):
+        if self.session is not None and self.asking:
+            self.session.answers.put({"cancel": True})
+        super().destroy()
 
 
 class UpdateDialog(ctk.CTkToplevel):
@@ -2129,6 +2306,8 @@ class App(ctk.CTk):
         self.phone_server = None
         self._phone_busy = False
         self.events.register(events.PHONE_BUSY, self._on_phone_busy)
+        self.renewal_dialog = None
+        self.events.register(events.PHONE_RENEWAL, self._on_phone_renewal)
         self._apply_phone()
 
     POLL_INTERVAL_MS = 50
@@ -3230,6 +3409,16 @@ class App(ctk.CTk):
 
     def open_phone(self):
         PhoneDialog(self)
+
+    def open_phone_renewal(self):
+        if self.renewal_dialog is not None and self.renewal_dialog.winfo_exists():
+            self.renewal_dialog.lift()
+        else:
+            self.renewal_dialog = RenewalDialog(self)
+
+    def _on_phone_renewal(self, message):
+        if self.renewal_dialog is not None and self.renewal_dialog.winfo_exists():
+            self.renewal_dialog.on_message(message)
 
     def _apply_phone(self):
         """Start or stop the phone page to match the setting; returns an error text or None."""

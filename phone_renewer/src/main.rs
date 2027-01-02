@@ -1,0 +1,129 @@
+//! Gives the Orbida app on a paired iPhone another 7 days.
+//!
+//! An app signed with a free Apple account opens for 7 days: as long as the
+//! phone holds a valid provisioning profile for its signature. This program
+//! signs in to Apple, asks for a new profile for the app that is already on
+//! the phone and sends only that, over the cable or the home Wi-Fi. It makes
+//! and revokes no certificate, so the tool that installed the app
+//! (iloader) keeps working. Nothing is reinstalled.
+//!
+//! Orbida starts it and talks over stdin/stdout, one JSON object per line, so
+//! the password is never on a command line. The first line is the request:
+//!
+//!   {"do": "find"}                                   is a phone within reach?
+//!   {"do": "renew", "email", "password"?, "udid"?, "address"?, "interactive"}
+//!   {"do": "forget", "email"}                        delete what is saved
+//!
+//! A password that worked is saved in the system's password store. Answers:
+//!
+//!   {"event": "step", "step": "phone" | "apple" | "sending"}
+//!   {"event": "code", "sms", "error"?, "numbers": [{"id", "number"}]}
+//!       wants one line: {"code"} or {"sms": id} or {"devices": true} or {"cancel": true}
+//!   {"event": "done", ...}   or   {"event": "error", "code", "detail"}
+
+mod apple;
+mod phone;
+mod profile;
+
+use std::io::{BufRead, Write};
+
+use rootcause::prelude::*;
+use serde_json::{Value, json};
+
+/// Why it did not work, as a word Orbida has a text for, and the details for its log.
+#[derive(Debug)]
+pub struct Failure {
+    pub code: &'static str,
+    pub detail: String,
+}
+
+impl Failure {
+    pub fn new(code: &'static str, detail: impl ToString) -> Self {
+        Self { code, detail: detail.to_string() }
+    }
+}
+
+pub type Outcome<T> = Result<T, Failure>;
+
+pub fn say(message: Value) {
+    let mut out = std::io::stdout().lock();
+    // Orbida closing the pipe is not a reason to stop halfway.
+    writeln!(out, "{message}").and_then(|()| out.flush()).ok();
+}
+
+pub fn read_line() -> Option<Value> {
+    let mut line = String::new();
+    std::io::stdin().lock().read_line(&mut line).ok()?;
+    serde_json::from_str(&line).ok()
+}
+
+fn text(request: &Value, key: &str) -> Option<String> {
+    request[key].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned)
+}
+
+async fn find() -> Outcome<Value> {
+    let phone = phone::find(None, None).await?;
+    let app = phone.app().await?;
+    Ok(json!({ "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": app }))
+}
+
+async fn renew(request: &Value) -> Outcome<Value> {
+    let email = text(request, "email").ok_or_else(|| Failure::new("bad_login", "no Apple account"))?.to_lowercase();
+    let (udid, address) = (text(request, "udid"), text(request, "address"));
+
+    say(json!({ "event": "step", "step": "phone" }));
+    // The phone first: without it there is no reason to sign in to Apple.
+    let phone = phone::find(udid.as_deref(), address.as_deref()).await?;
+    phone.allow_wifi().await;
+    let bundle = phone.app().await?;
+    let before = phone.profile_of(&bundle).await?;
+
+    say(json!({ "event": "step", "step": "apple" }));
+    // Not trimmed: a password may end with a space.
+    let password = request["password"].as_str().filter(|p| !p.is_empty());
+    let interactive = request["interactive"] == true;
+    let new = apple::new_profile(&email, password, interactive, &phone, &bundle).await?;
+    if let Some(before) = &before
+        && !new.covers(before)
+    {
+        return Err(Failure::new("certificate", "the certificate this copy is signed with was revoked"));
+    }
+
+    say(json!({ "event": "step", "step": "sending" }));
+    phone.send(&new, &bundle).await?;
+    Ok(json!({
+        "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": bundle,
+        "expires": new.expires_unix(),
+    }))
+}
+
+#[tokio::main]
+async fn main() {
+    // ring needs no C toolchain on Windows.
+    #[allow(deprecated)]
+    rustls::crypto::ring::default_provider().install_default().ok();
+    isideload::init().ok();
+
+    let request = read_line().unwrap_or(Value::Null);
+    let outcome = match request["do"].as_str() {
+        Some("find") => find().await,
+        Some("renew") => renew(&request).await,
+        Some("forget") => apple::forget(&text(&request, "email").unwrap_or_default().to_lowercase()),
+        _ => Err(Failure::new("internal", "unknown request")),
+    };
+    match outcome {
+        Ok(mut done) => {
+            done["event"] = "done".into();
+            say(done);
+        }
+        Err(e) => {
+            say(json!({ "event": "error", "code": e.code, "detail": e.detail }));
+            std::process::exit(1);
+        }
+    }
+}
+
+/// One line for the log: the chain of reasons, without the source locations.
+pub fn reasons(report: &Report) -> String {
+    report.iter_reports().map(|r| r.format_current_context().to_string()).collect::<Vec<_>>().join(": ")
+}

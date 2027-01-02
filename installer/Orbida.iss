@@ -97,6 +97,10 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 ; After an in-app update (/SILENT /RELAUNCH=1) start the new version.
 Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchRequested
 
+[UninstallRun]
+; The hourly iPhone renewal (phone_renewal.TASK_NAME), if it was turned on.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""Orbida iPhone"""; Flags: runhidden; RunOnceId: "iPhoneRenewal"
+
 ; Settings, history and logs in %LOCALAPPDATA%\Orbida are kept on
 ; uninstall, like downloaded videos, so a reinstall keeps the user's choices.
 

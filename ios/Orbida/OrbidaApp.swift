@@ -25,6 +25,8 @@ struct OrbidaApp: App {
                     if phase == .active {
                         model.endBackground()
                         model.loadFiles()
+                        renewal.update()
+                        Task { await renewal.schedule(ask: false) }
                     }
                 }
         }

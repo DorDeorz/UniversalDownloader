@@ -21,6 +21,7 @@ linked projects.
 | [pystray](https://github.com/moses-palmer/pystray), [Pillow](https://github.com/python-pillow/Pillow), [six](https://github.com/benjaminp/six) | Tray icon | LGPL v3 (used unmodified as a separate library) / MIT-CMU / MIT |
 | [segno](https://github.com/heuer/segno) | QR code for the phone page | BSD-3-Clause |
 | [pycryptodomex](https://github.com/Legrandin/pycryptodome) | Decrypting some streams | BSD-2-Clause / Public Domain |
+| [isideload](https://github.com/nab138/isideload), [idevice](https://github.com/jkcoxson/idevice) and the Rust packages in `phone_renewer/Cargo.lock` (`bin/orbida-renew.exe`, installer only) | Renewing Orbida on the iPhone | MIT; the others MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0 or CDLA-Permissive-2.0; `apple-codesign-quick` and `macho-ac` MPL-2.0, used unmodified ([source](https://crates.io/)) |
 | [Python](https://www.python.org/) (embedded by PyInstaller) | Runtime | PSF License |
 
 ## FFmpeg

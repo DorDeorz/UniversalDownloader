@@ -26,6 +26,7 @@ KNOWN = pr.State(email="a@example.com", udid="U", name="Ada's iPhone", address="
 @pytest.fixture(autouse=True)
 def folder(tmp_path, monkeypatch):
     monkeypatch.setattr(pr, "state_path", lambda: str(tmp_path / "data" / "phone-renewal.json"))
+    monkeypatch.setattr(pr.phone_server, "lan_addresses", lambda: ["192.168.1.5"])
 
 
 def error(code):
@@ -66,7 +67,7 @@ def test_the_background_run_renews_and_remembers():
     asked, told = [], []
     pr.background(NOW, lambda request: asked.append(request) or DONE, lambda *texts: told.append(texts))
     assert asked == [{"do": "renew", "email": "a@example.com", "password": "", "udid": "U",
-                      "address": "192.168.1.23", "interactive": False}]
+                      "address": "192.168.1.23", "networks": ["192.168.1.5"], "interactive": False}]
     assert pr.load().expires == DONE["expires"] and told == []
     pr.background(NOW + 3600, lambda request: pytest.fail("not due"), None)
 

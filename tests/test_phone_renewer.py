@@ -55,6 +55,13 @@ def test_over_wifi_and_when_the_phone_drops_off(run):
     assert phone.profiles == [OLD, NEW] and phone.values == {}
 
 
+@pytest.mark.parametrize("where", [{"networks": ["127.0.0.1"]}, {"address": "127.0.0.77"}])
+def test_finds_the_phone_when_apples_service_does_not(run, where):
+    phone, said = run(dict(RENEW, udid=UDID, **where), profiles=[OLD], at="127.0.0.77")
+    assert (said[-1]["event"], said[-1].get("address")) == ("done", "127.0.0.77"), said
+    assert phone.profiles == [OLD, NEW]
+
+
 @pytest.mark.parametrize("phone, apple, code", [
     ({"attached": False}, NEW, "no_phone"),
     ({"locked": True}, NEW, "locked"),

@@ -1,6 +1,9 @@
 //! The iPhone: found through Apple's device service (usbmuxd), by cable or on the same Wi-Fi.
 
-use std::{net::IpAddr, time::Duration};
+use std::{
+    net::{IpAddr, Ipv4Addr},
+    time::Duration,
+};
 
 use idevice::{
     IdeviceError, IdeviceService,
@@ -13,7 +16,7 @@ use idevice::{
     usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdDevice},
 };
 use plist::Value;
-use tokio::time::timeout;
+use tokio::{net::TcpStream, task::JoinSet, time::timeout};
 
 use crate::{Failure, Outcome, profile::Profile};
 
@@ -23,6 +26,8 @@ const APP: &str = "io.github.dordeorz.orbida";
 /// A dozing phone accepts a connection and may then not answer.
 const PATIENCE: Duration = Duration::from_secs(20);
 const ATTEMPTS: u32 = 3;
+/// How long a neighbour may take to open a connection.
+const KNOCK: Duration = Duration::from_millis(1500);
 /// Read by the app (ios/Orbida/Renewal.swift), which cannot see its new date itself.
 const MARKER: &str = "/Library/renewed-until.txt";
 
@@ -71,9 +76,59 @@ async fn value(provider: &dyn IdeviceProvider, key: &str) -> Result<String, Idev
     Ok(lockdown.get_value(Some(key), None).await?.as_string().unwrap_or_default().to_owned())
 }
 
-/// The phone ``udid``, or the first one found. ``address`` is where it was last seen on the
-/// Wi-Fi, for when Apple's service has not noticed it.
-pub async fn find(udid: Option<&str>, address: Option<&str>) -> Outcome<Phone> {
+/// Where else to look for a phone that Apple's service has not noticed on the Wi-Fi. It relies on
+/// multicast, which many routers do not pass between their cable and their Wi-Fi.
+#[derive(Debug, Default)]
+pub struct Places {
+    /// Where the phone was last seen.
+    pub last: Option<Ipv4Addr>,
+    /// This computer's own addresses at home; the phone is their neighbour.
+    pub own: Vec<Ipv4Addr>,
+}
+
+/// The neighbours of ``own`` (its /24) where an iPhone may be: they answer on lockdown's port.
+async fn neighbours(own: Ipv4Addr) -> Vec<Ipv4Addr> {
+    let [a, b, c, _] = own.octets();
+    let mut knocks = JoinSet::new();
+    for host in (1..=254).map(|d| Ipv4Addr::new(a, b, c, d)).filter(|host| *host != own) {
+        knocks.spawn(async move {
+            let knock = TcpStream::connect((host, LockdownClient::LOCKDOWND_PORT));
+            timeout(KNOCK, knock).await.is_ok_and(|r| r.is_ok()).then_some(host)
+        });
+    }
+    knocks.join_all().await.into_iter().flatten().collect()
+}
+
+/// The phone ``udid`` on the home network, without Apple's service noticing it.
+async fn find_nearby(service: &UsbmuxdAddr, udid: &str, places: &Places) -> Option<Phone> {
+    let pairing_file = service.connect(0).await.ok()?.get_pair_record(udid).await.ok()?;
+    let at = async |ip: Ipv4Addr| {
+        let provider =
+            TcpProvider { addr: IpAddr::V4(ip), scope_id: None, pairing_file: pairing_file.clone(), label: LABEL.into() };
+        // Only the phone this pair record belongs to can start a session with it.
+        open(Box::new(provider), udid, Some(ip.to_string())).await.ok()
+    };
+    if let Some(ip) = places.last
+        && timeout(KNOCK, TcpStream::connect((ip, LockdownClient::LOCKDOWND_PORT))).await.is_ok_and(|r| r.is_ok())
+        && let Some(phone) = at(ip).await
+    {
+        return Some(phone);
+    }
+    // Twice: the first knock may only wake a dozing phone.
+    for _ in 0..2 {
+        for own in &places.own {
+            for ip in neighbours(*own).await {
+                if let Some(phone) = at(ip).await {
+                    return Some(phone);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The phone ``udid``, or the first one found.
+pub async fn find(udid: Option<&str>, places: &Places) -> Outcome<Phone> {
     let service = UsbmuxdAddr::from_env_var().unwrap_or_default();
     let no_service = |e: IdeviceError| Failure::new("no_service", format!("{e:?}"));
     let mut devices = service.connect(0).await.map_err(no_service)?.get_devices().await.map_err(no_service)?;
@@ -94,15 +149,10 @@ pub async fn find(udid: Option<&str>, address: Option<&str>) -> Outcome<Phone> {
             Err(e) => why = Some(e),
         }
     }
-    if let (Some(udid), Some(ip)) = (udid, address.and_then(|a| a.parse::<IpAddr>().ok()))
-        && let Ok(mut service) = service.connect(0).await
-        && let Ok(pairing_file) = service.get_pair_record(udid).await
+    if let Some(udid) = udid
+        && let Some(phone) = find_nearby(&service, udid, places).await
     {
-        let provider = TcpProvider { addr: ip, scope_id: None, pairing_file, label: LABEL.into() };
-        // Another device may have the address by now; then the session does not start.
-        if let Ok(phone) = open(Box::new(provider), udid, Some(ip.to_string())).await {
-            return Ok(phone);
-        }
+        return Ok(phone);
     }
     Err(why.unwrap_or_else(|| Failure::new("no_phone", "no phone by cable or on this Wi-Fi")))
 }

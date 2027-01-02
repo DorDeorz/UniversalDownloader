@@ -35,7 +35,7 @@ def _certificate(folder):
 class FakeIPhone:
     """Serves on a free local port; ``address`` goes into USBMUXD_SOCKET_ADDRESS."""
 
-    def __init__(self, folder, profiles=(), apps=(BUNDLE,), wifi=False, locked=False, attached=True, drops=0):
+    def __init__(self, folder, profiles=(), apps=(BUNDLE,), wifi=False, locked=False, attached=True, drops=0, at=None):
         self.profiles, self.apps = list(profiles), list(apps)
         self.wifi, self.locked, self.attached = wifi, locked, attached
         self.drops = drops  # connections that end without an answer first, like a dozing phone's
@@ -43,22 +43,37 @@ class FakeIPhone:
         self.cert, self.key = _certificate(folder)
         self.listener = socket.create_server(("127.0.0.1", 0))
         self.address = f"127.0.0.1:{self.listener.getsockname()[1]}"
-        threading.Thread(target=self._accept, daemon=True).start()
+        self.services = {LOCKDOWN: self._lockdown, 50001: self._apps, 50002: self._misagent, 50003: self._house}
+        self.listeners = [self.listener]
+        self._listen(self.listener, self._mux)
+        if at:  # on the home network at this address, while Apple's service does not list it
+            self.attached = False
+            for port, handler in self.services.items():
+                self.listeners.append(socket.create_server((at, port)))
+                self._listen(self.listeners[-1], handler)
 
     def close(self):
-        self.listener.close()
+        for listener in self.listeners:
+            try:
+                listener.shutdown(socket.SHUT_RDWR)  # ends the accept() that keeps the port taken
+            except OSError:
+                pass
+            listener.close()
 
-    def _accept(self):
+    def _listen(self, listener, handler):
+        threading.Thread(target=self._accept, args=(listener, handler), daemon=True).start()
+
+    def _accept(self, listener, handler):
         while True:
             try:
-                connection, _ = self.listener.accept()
+                connection, _ = listener.accept()
             except OSError:
                 return
-            threading.Thread(target=self._serve, args=(connection,), daemon=True).start()
+            threading.Thread(target=self._serve, args=(connection, handler), daemon=True).start()
 
-    def _serve(self, connection):
+    def _serve(self, connection, handler):
         try:
-            self._mux(connection)
+            handler(connection)
         except (OSError, EOFError, struct.error):
             pass
         finally:
@@ -97,8 +112,7 @@ class FakeIPhone:
                 if self.drops and port != LOCKDOWN:
                     self.drops -= 1
                     return
-                handler = {LOCKDOWN: self._lockdown, 50001: self._apps, 50002: self._misagent, 50003: self._house}
-                handler[port](connection)
+                self.services[port](connection)
                 return
 
     def _device(self):

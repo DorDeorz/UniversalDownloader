@@ -30,6 +30,9 @@ or Apple wants a new code.
 - It leaves the new date in the app's container (`Library/renewed-until.txt`), which the iPhone app shows.
 - The first renewal by cable turns on the phone's Wi-Fi connection for this PC, as "Show this iPhone when
   on Wi-Fi" in Apple Devices does.
+- Apple's service finds a phone on the Wi-Fi by multicast, which some routers do not pass between cable and
+  Wi-Fi. When it lists no phone, `orbida-renew` tries the phone's last address, then the PC's own home
+  network (the 254 neighbours of its private address, one port). Only the paired phone can answer.
 - After a failure that reached Apple it waits 2 to 12 hours; after a wrong password or a missing code it
   stops until the user signs in again.
 

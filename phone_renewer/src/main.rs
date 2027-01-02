@@ -10,8 +10,9 @@
 //! Orbida starts it and talks over stdin/stdout, one JSON object per line, so
 //! the password is never on a command line. The first line is the request:
 //!
-//!   {"do": "find"}                                   is a phone within reach?
-//!   {"do": "renew", "email", "password"?, "udid"?, "address"?, "interactive"}
+//!   {"do": "find", "udid"?, "address"?, "networks"?}  is a phone within reach?
+//!   {"do": "renew", "email", "password"?, "udid"?, "address"?, "networks"?, "interactive"}
+//!       "address": where it was last; "networks": this computer's own addresses at home
 //!   {"do": "forget", "email"}                        delete what is saved
 //!
 //! A password that worked is saved in the system's password store. Answers:
@@ -25,7 +26,10 @@ mod apple;
 mod phone;
 mod profile;
 
-use std::io::{BufRead, Write};
+use std::{
+    io::{BufRead, Write},
+    net::Ipv4Addr,
+};
 
 use rootcause::prelude::*;
 use serde_json::{Value, json};
@@ -61,19 +65,28 @@ fn text(request: &Value, key: &str) -> Option<String> {
     request[key].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned)
 }
 
-async fn find() -> Outcome<Value> {
-    let phone = phone::find(None, None).await?;
+fn places(request: &Value) -> phone::Places {
+    let own = request["networks"].as_array().into_iter().flatten();
+    phone::Places {
+        last: text(request, "address").and_then(|a| a.parse().ok()),
+        // Only home networks are looked through, never a public one.
+        own: own.filter_map(|a| a.as_str()?.parse().ok()).filter(|a: &Ipv4Addr| a.is_private() || a.is_loopback()).collect(),
+    }
+}
+
+async fn find(request: &Value) -> Outcome<Value> {
+    let phone = phone::find(text(request, "udid").as_deref(), &places(request)).await?;
     let app = phone.app().await?;
     Ok(json!({ "udid": phone.udid, "name": phone.name, "address": phone.address, "bundle": app }))
 }
 
 async fn renew(request: &Value) -> Outcome<Value> {
     let email = text(request, "email").ok_or_else(|| Failure::new("bad_login", "no Apple account"))?.to_lowercase();
-    let (udid, address) = (text(request, "udid"), text(request, "address"));
+    let udid = text(request, "udid");
 
     say(json!({ "event": "step", "step": "phone" }));
     // The phone first: without it there is no reason to sign in to Apple.
-    let phone = phone::find(udid.as_deref(), address.as_deref()).await?;
+    let phone = phone::find(udid.as_deref(), &places(request)).await?;
     phone.allow_wifi().await;
     let bundle = phone.app().await?;
     let before = phone.profile_of(&bundle).await?;
@@ -106,7 +119,7 @@ async fn main() {
 
     let request = read_line().unwrap_or(Value::Null);
     let outcome = match request["do"].as_str() {
-        Some("find") => find().await,
+        Some("find") => find(&request).await,
         Some("renew") => renew(&request).await,
         Some("forget") => apple::forget(&text(&request, "email").unwrap_or_default().to_lowercase()),
         _ => Err(Failure::new("internal", "unknown request")),

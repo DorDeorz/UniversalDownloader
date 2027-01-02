@@ -23,6 +23,7 @@ from datetime import datetime
 from xml.sax.saxutils import escape
 
 import app_setup
+import phone_server
 from i18n import tr
 from utils import resource_path
 
@@ -168,7 +169,7 @@ def talk(request, on_message=None, answers=None, popen=subprocess.Popen):
 
 def request_for(state, password="", interactive=False):
     return {"do": "renew", "email": state.email, "password": password, "udid": state.udid, "address": state.address,
-            "interactive": interactive}
+            "networks": phone_server.lan_addresses(), "interactive": interactive}
 
 
 def forget(state, ask=talk):

@@ -1912,6 +1912,7 @@ class RenewalDialog(ctk.CTkToplevel):
         self.state_now = phone_renewal.load()
         self.session = None     # the renewal that runs
         self.asking = False     # it waits for Apple's code
+        self.installing = False  # it installs the app instead of renewing it
         self.numbers = []       # the phone numbers Apple can text it to
         self.title(tr("renew.title"))
         self.configure(fg_color=BG)
@@ -1936,9 +1937,10 @@ class RenewalDialog(ctk.CTkToplevel):
         self.lbl_note.grid(row=2, column=0, sticky="ew", padx=20, pady=(10, 0))
         buttons = ctk.CTkFrame(self, fg_color="transparent")
         buttons.grid(row=3, column=0, sticky="e", padx=20, pady=(10, 18))
-        self.btn_forget = secondary_button(buttons, tr("renew.forget"), self.forget)
+        self.btn_forget = secondary_button(body, tr("renew.forget"), self.forget, height=30)
         self.btn_close = secondary_button(buttons, tr("extension.close"), self.destroy)
         self.btn_close.pack(side="left", padx=(0, 8))
+        self.btn_install = secondary_button(buttons, tr("renew.install"), self.install)
         self.btn_go = primary_button(buttons, "", self.go)
         self.btn_go.pack(side="left")
         for entry in (self.ent_email, self.ent_password, self.ent_code):
@@ -1969,7 +1971,7 @@ class RenewalDialog(ctk.CTkToplevel):
         for widget in (self.ent_email, self.ent_password, self.ent_code, self.btn_sms, self.lbl_privacy, self.sw_auto,
                        self.lbl_auto):
             widget.grid_remove()
-        self.btn_forget.pack_forget()
+        self.btn_forget.grid_remove()
         place = dict(column=0, sticky="ew", padx=16)
         if self.asking:
             self.lbl_intro.configure(text=tr("renew.code_sms" if self.asking == "sms" else "renew.code"))
@@ -1991,13 +1993,28 @@ class RenewalDialog(ctk.CTkToplevel):
                 self.sw_auto.grid(row=4, column=0, sticky="w", padx=16, pady=(4, 2))
                 self.lbl_auto.grid(row=5, pady=(0, 14), **place)
             if self.session is None:
-                self.btn_forget.pack(side="left", padx=(0, 8), before=self.btn_close)
+                self.btn_forget.grid(row=6, column=0, sticky="w", padx=16, pady=(0, 14))
+        if self.session is None:
+            self.btn_install.pack(side="left", padx=(0, 8), before=self.btn_go)
+        else:
+            self.btn_install.pack_forget()
         busy = self.session is not None and not self.asking
         for entry in (self.ent_email, self.ent_password):
             entry.configure(state="disabled" if busy else "normal")
         self.btn_go.configure(text=tr("renew.confirm" if self.asking else "renew.connect" if sign_in else "renew.now"))
         set_primary_state(self.btn_go, "disabled" if busy else "normal")
-        fit_dialog(self, (520, 520 if sign_in and not self.asking else 340), (440, 300))
+        fit_dialog(self, (520, 540 if sign_in and not self.asking else 400), (440, 300))
+
+    def install(self):
+        """Put the newest Orbida on the phone, over an older copy if there is one."""
+        if self.session is None:
+            self._start(phone_renewal.latest_app)
+
+    def _choose_app(self):
+        """The release has no iPhone app (or cannot be reached): let the user pick the file."""
+        path = filedialog.askopenfilename(parent=self, title=tr("renew.choose_ipa"), filetypes=[("Orbida", "*.ipa")])
+        if path:
+            self._start(lambda: path)
 
     def go(self):
         """The main button: send the code, or start a renewal."""
@@ -2006,8 +2023,10 @@ class RenewalDialog(ctk.CTkToplevel):
             if code and self.session is not None:
                 self._answer({"code": code})
             return
-        if self.session is not None:
-            return
+        if self.session is None:
+            self._start()
+
+    def _start(self, app=None):
         state, password = self.state_now, ""
         if self._needs_sign_in():
             email, password = self.ent_email.get().strip().lower(), self.ent_password.get()
@@ -2018,7 +2037,8 @@ class RenewalDialog(ctk.CTkToplevel):
                 state = phone_renewal.State(email=email)
         self.lbl_note.configure(text=tr("renew.step_phone"))
         self.session = phone_renewal.Session(
-            lambda message: self.app.events.post(events.PHONE_RENEWAL, message=message), state, password)
+            lambda message: self.app.events.post(events.PHONE_RENEWAL, message=message), state, password, app)
+        self.installing = app is not None
         self.refresh()
 
     def _answer(self, answer):
@@ -2043,13 +2063,20 @@ class RenewalDialog(ctk.CTkToplevel):
             self.lbl_note.configure(text=message["error"] or "")
             self.refresh()
             return
+        if message["event"] == "certificate":
+            # Revoking stops apps another program signed with it, so the user decides.
+            replace = messagebox.askyesno(tr("renew.install"), tr("renew.certificate_ask", owner=message["owner"]),
+                                          parent=self)
+            self.session.answers.put({"replace": replace})
+            return
         first = not phone_renewal.scheduled() if message["event"] == "done" and phone_renewal.can_schedule() else False
         self.session, self.asking = None, False
         self.state_now = phone_renewal.load()
         if message["event"] == "done":
             self.ent_password.configure(state="normal")  # a disabled field keeps its text
             self.ent_password.delete(0, "end")
-            note = tr("renew.done", date=phone_renewal.date_text(message["expires"]))
+            note = tr("renew.installed" if self.installing else "renew.done",
+                      date=phone_renewal.date_text(message["expires"]))
             error = phone_renewal.schedule(True) if first else None
             if error:
                 note += "\n" + tr("renew.task_error", error=error)
@@ -2057,6 +2084,8 @@ class RenewalDialog(ctk.CTkToplevel):
             note = phone_renewal.error_text(message["code"], message.get("detail", ""))
         self.lbl_note.configure(text=note)
         self.refresh()
+        if message.get("code") == "no_ipa":
+            self._choose_app()
 
     def _toggle(self):
         error = phone_renewal.schedule(bool(self.sw_auto.get()))

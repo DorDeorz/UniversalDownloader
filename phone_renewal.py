@@ -24,6 +24,7 @@ from xml.sax.saxutils import escape
 
 import app_setup
 import phone_server
+import updates
 from i18n import tr
 from utils import resource_path
 
@@ -130,8 +131,8 @@ def program():
 def talk(request, on_message=None, answers=None, popen=subprocess.Popen):
     """Run orbida-renew with ``request``; returns its last message ("done" or "error").
 
-    ``on_message(message)`` gets the others; when one asks for Apple's code,
-    the reply is taken from the queue ``answers``.
+    ``on_message(message)`` gets the others; when one asks something
+    (Apple's code, a certificate), the reply is taken from the queue ``answers``.
     """
     lost = {"event": "error", "code": "internal", "detail": "orbida-renew ended without an answer"}
     path = program()
@@ -153,7 +154,7 @@ def talk(request, on_message=None, answers=None, popen=subprocess.Popen):
                     break
                 if on_message is not None:
                     on_message(last)
-                if last["event"] == "code":
+                if last["event"] in ("code", "certificate"):
                     send(answers.get() if answers is not None else {"cancel": True})
                 last = lost
     except (OSError, ValueError, KeyError) as e:
@@ -167,8 +168,9 @@ def talk(request, on_message=None, answers=None, popen=subprocess.Popen):
     return last
 
 
-def request_for(state, password="", interactive=False):
-    return {"do": "renew", "email": state.email, "password": password, "udid": state.udid, "address": state.address,
+def request_for(state, password="", interactive=False, ipa=""):
+    return {**({"do": "install", "ipa": ipa} if ipa else {"do": "renew"}),
+            "email": state.email, "password": password, "udid": state.udid, "address": state.address,
             "networks": phone_server.lan_addresses(), "interactive": interactive}
 
 
@@ -179,22 +181,44 @@ def forget(state, ask=talk):
     save(State())
 
 
+def latest_app():
+    """The iPhone app of the newest release, downloaded and checked; None when that did not work."""
+    folder = os.path.join(app_setup.data_dir(), "iphone-app")
+    try:
+        release = updates.fetch_latest()
+        if release is None or release.asset_url(updates.IPHONE_APP) is None:
+            return None
+        return updates.download_asset(release, updates.IPHONE_APP, folder)
+    except updates.UpdateError as e:
+        _log.warning("The iPhone app could not be downloaded: %s", e)
+        return None
+
+
 class Session:
     """One renewal started from the window, on its own thread.
 
     ``post(message)`` gets every message, the last one included, from that thread.
+    ``app()`` gives the iPhone app's file, to install it instead of renewing.
     """
 
-    def __init__(self, post, state, password="", ask=talk):
+    def __init__(self, post, state, password="", app=None, ask=talk):
         self.answers: queue.Queue = queue.Queue()
-        self._post, self._state, self._password, self._ask = post, state, password, ask
+        self._post, self._state, self._password, self._app, self._ask = post, state, password, app, ask
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
-        last = self._ask(request_for(self._state, self._password, interactive=True), self._post, self.answers)
+        ipa = ""
+        if self._app is not None:
+            self._post({"event": "step", "step": "downloading"})
+            ipa = self._app()
+            if not ipa:
+                self._post({"event": "error", "code": "no_ipa"})
+                return
+        last = self._ask(request_for(self._state, self._password, True, ipa), self._post, self.answers)
         known = load()
-        # A mistyped new account must not replace the one that works.
-        if last["event"] == "done" or known.email in ("", self._state.email):
+        # A mistyped new account must not replace the one that works, and a
+        # failed installation says nothing about the next renewal.
+        if last["event"] == "done" or (not ipa and known.email in ("", self._state.email)):
             state = after(self._state, last, time.time())
             if last["event"] == "done" or known.email:
                 try:

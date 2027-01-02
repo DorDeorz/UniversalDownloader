@@ -1,6 +1,13 @@
 //! Apple's side: signing in and asking for a new 7-day profile.
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::{
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 
 use isideload::{
     SideloadError,
@@ -8,12 +15,21 @@ use isideload::{
     auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         app_ids::{AppId, AppIdsApi},
+        certificates::DevelopmentCertificate,
         developer_session::DeveloperSession,
         device_type::dev_url,
         devices::DevicesApi,
         teams::{DeveloperTeam, TeamsApi},
     },
-    util::{keyring_storage::KeyringStorage, storage::SideloadingStorage},
+    sideload::{
+        SideloaderBuilder, TeamSelection,
+        builder::{ExtensionsBehavior, ExtensionsBehaviorSelection, MaxCertsBehavior},
+    },
+    util::{
+        callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallbackBox},
+        keyring_storage::KeyringStorage,
+        storage::SideloadingStorage,
+    },
 };
 use plist::Dictionary;
 use rootcause::prelude::*;
@@ -30,6 +46,8 @@ const MACHINE: &str = "ani_state_3";
 const PATIENCE: Duration = Duration::from_secs(180);
 /// With someone there, this includes the time to type the code.
 const PATIENCE_WITH_CODE: Duration = Duration::from_secs(15 * 60);
+/// Signing and sending the whole app, with the questions it may ask.
+const PATIENCE_TO_INSTALL: Duration = Duration::from_secs(30 * 60);
 /// A profile with less than this left is not a new one.
 const FRESH: Duration = Duration::from_secs(6 * 24 * 3600 + 12 * 3600);
 /// Apple's answers that mean the address or the password is wrong, or the account is locked.
@@ -86,6 +104,16 @@ pub async fn new_profile(
         let data = std::fs::read(file).map_err(|e| Failure::new("apple", e))?;
         return Profile::parse(data).ok_or_else(|| Failure::new("apple", "not a profile"));
     }
+    let patience = if interactive { PATIENCE_WITH_CODE } else { PATIENCE };
+    let work = async {
+        let mut session = start(email, typed, interactive).await?;
+        fetch(&mut session, phone, bundle).await
+    };
+    timeout(patience, work).await.unwrap_or_else(|_| Err(Failure::new("apple", "Apple did not answer in time")))
+}
+
+/// Signs in with the password that was typed, or the saved one; one that works is saved.
+async fn start(email: &str, typed: Option<&str>, interactive: bool) -> Outcome<DeveloperSession> {
     let password = match typed {
         Some(password) => password.to_owned(),
         None => store()
@@ -93,24 +121,72 @@ pub async fn new_profile(
             .map_err(|e| Failure::new("store", reasons(&e)))?
             .ok_or_else(|| Failure::new("bad_login", "no saved password"))?,
     };
-    let patience = if interactive { PATIENCE_WITH_CODE } else { PATIENCE };
-    let work = async {
-        let mut session = sign_in(email, &password, interactive).await?;
-        if typed.is_some() {
-            store().store(&password_key(email), &password).map_err(|e| Failure::new("store", reasons(&e)))?;
-        }
-        fetch(&mut session, phone, bundle).await
+    let session = sign_in(email, &password, interactive).await?;
+    if typed.is_some() {
+        store().store(&password_key(email), &password).map_err(|e| Failure::new("store", reasons(&e)))?;
+    }
+    Ok(session)
+}
+
+/// Apple allows few certificates: asks before one that another program made is revoked.
+async fn ask_certificate(existing: Vec<DevelopmentCertificate>) -> Result<Option<Vec<String>>, Report> {
+    let Some((certificate, serial)) = existing.iter().find_map(|c| Some((c, c.serial_number.clone()?))) else {
+        return Ok(None);
     };
-    timeout(patience, work).await.unwrap_or_else(|_| Err(Failure::new("apple", "Apple did not answer in time")))
+    let owner = certificate.machine_name.as_deref().or(certificate.name.as_deref()).unwrap_or("?");
+    say(json!({ "event": "certificate", "owner": owner }));
+    let answer = tokio::task::spawn_blocking(read_line).await?.unwrap_or(Value::Null);
+    Ok((answer["replace"] == true).then(|| vec![serial]))
+}
+
+/// Signs the app in ``ipa`` with this account and installs it, over an older copy if there is one.
+pub async fn install(email: &str, typed: Option<&str>, phone: &Phone, ipa: &Path) -> Outcome<()> {
+    let work = async {
+        let session = start(email, typed, true).await?;
+        say(json!({ "event": "step", "step": "installing" }));
+        let declined = Arc::new(AtomicBool::new(false));
+        let noted = declined.clone();
+        let certificates: MaxCertsCallbackBox = Box::new(move |existing| {
+            let noted = noted.clone();
+            Box::pin(async move {
+                let answer = ask_certificate(existing).await?;
+                noted.store(answer.is_none(), Ordering::Relaxed);
+                Ok(answer)
+            })
+        });
+        let mut sideloader =
+            SideloaderBuilder::<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>::new(session, email.to_owned())
+                .team_selection(TeamSelection::First)
+                .machine_name("Orbida".into())
+                .storage(Box::new(store()))
+                .extensions_behavior(ExtensionsBehaviorSelection::Fixed(ExtensionsBehavior::ReuseMain))
+                .max_certs_behavior(MaxCertsBehavior::Prompt(certificates))
+                .build();
+        let done = sideloader
+            .install_app(&phone.link, ipa.to_owned(), None::<fn(f32) -> std::future::Ready<()>>, None)
+            .await;
+        done.map(|_| ()).map_err(|e| {
+            if declined.load(Ordering::Relaxed) {
+                return Failure::new("declined", "the certificate was kept");
+            }
+            let failure = apple_failure(e);
+            let full = ["maximum number of installed apps", "FreeProfileValidatedAppTracker"];
+            if full.iter().any(|sign| failure.detail.contains(sign)) {
+                return Failure { code: "too_many_apps", ..failure };
+            }
+            Failure { code: "install", ..failure }
+        })
+    };
+    timeout(PATIENCE_TO_INSTALL, work).await.unwrap_or_else(|_| Err(Failure::new("install", "it took too long")))
 }
 
 async fn sign_in(email: &str, password: &str, interactive: bool) -> Outcome<DeveloperSession> {
     let machine = RemoteV3AnisetteProvider::default_provider().map_err(apple_failure)?.set_storage(Box::new(store()));
-    let asked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let asked = Arc::new(AtomicBool::new(false));
     let callback = {
         let asked = asked.clone();
         move |params: TwoFactorCallbackParams| {
-            asked.store(true, std::sync::atomic::Ordering::Relaxed);
+            asked.store(true, Ordering::Relaxed);
             async move {
                 if interactive { ask_code(params).await } else { Ok(TwoFactorCallbackResponse::Abort) }
             }
@@ -119,7 +195,7 @@ async fn sign_in(email: &str, password: &str, interactive: bool) -> Outcome<Deve
     let account = AppleAccount::builder(email).anisette_provider(machine).login(password, callback).await;
     let mut account = account.map_err(|e| {
         let failure = apple_failure(e);
-        let code_missing = asked.load(std::sync::atomic::Ordering::Relaxed) && failure.code == "apple";
+        let code_missing = asked.load(Ordering::Relaxed) && failure.code == "apple";
         if code_missing { Failure { code: "needs_code", ..failure } } else { failure }
     })?;
     DeveloperSession::from_account(&mut account).await.map_err(apple_failure)

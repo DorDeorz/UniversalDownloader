@@ -183,7 +183,7 @@ def test_signing_in_with_a_code(app, monkeypatch):
         return DONE
 
     real = pr.Session
-    monkeypatch.setattr(pr, "Session", lambda post, state, password: real(post, state, password, ask=talk))
+    monkeypatch.setattr(pr, "Session", lambda post, state, password, app: real(post, state, password, app, ask=talk))
     monkeypatch.setattr(pr, "can_schedule", lambda: True)
     monkeypatch.setattr(pr, "scheduled", lambda: bool(scheduled))
     monkeypatch.setattr(pr, "schedule", lambda on: scheduled.append(on))
@@ -214,8 +214,8 @@ def test_signing_in_with_a_code(app, monkeypatch):
 @needs_display
 def test_a_wrong_new_account_is_not_kept(app, monkeypatch):
     real = pr.Session
-    monkeypatch.setattr(pr, "Session", lambda post, state, password:
-                        real(post, state, password, ask=lambda *a: error("bad_login")))
+    monkeypatch.setattr(pr, "Session", lambda post, state, password, app:
+                        real(post, state, password, app, ask=lambda *a: error("bad_login")))
     dialog = ui.RenewalDialog(app)
     app.renewal_dialog = dialog
     dialog.ent_email.insert(0, "b@example.com")
@@ -225,3 +225,43 @@ def test_a_wrong_new_account_is_not_kept(app, monkeypatch):
     assert pr.load() == pr.State()
     assert dialog.ent_email.get() == "b@example.com"
     assert "did not accept" in dialog.lbl_note.cget("text")
+
+
+@needs_display
+def test_installing_when_the_release_has_no_app(app, monkeypatch, tmp_path):
+    requests = []
+
+    def talk(request, post, answers):
+        requests.append(request)
+        post({"event": "certificate", "owner": "iloader"})
+        requests.append(answers.get(timeout=10))
+        return DONE if requests[-1]["replace"] else error("declined")
+
+    pr.save(KNOWN)
+    real, asked = pr.Session, []
+    monkeypatch.setattr(pr, "Session", lambda post, state, password, app: real(post, state, password, app, ask=talk))
+    monkeypatch.setattr(pr.updates, "fetch_latest", lambda: None)
+    monkeypatch.setattr(ui.filedialog, "askopenfilename", lambda **kw: "C:/Orbida.ipa")
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda title, text, **kw: asked.append(text) or len(asked) > 1)
+    app.open_phone_renewal()
+    dialog = app.renewal_dialog
+    for shown in ("Nothing was installed", "Installed."):
+        dialog.install()
+        pump(app, lambda shown=shown: shown in dialog.lbl_note.cget("text"))
+        assert shown in dialog.lbl_note.cget("text")
+        assert pr.load().error == ""  # a declined installation is no failed renewal
+    assert "iloader" in asked[0] and len(asked) == 2
+    assert (requests[0]["do"], requests[0]["ipa"]) == ("install", "C:/Orbida.ipa")
+    assert pr.load().expires == DONE["expires"]
+
+
+def test_the_app_comes_from_the_release(monkeypatch, tmp_path):
+    release = pr.updates.Release("9.9.9", "orbida-v9.9.9", "", "", {pr.updates.IPHONE_APP: "u", "SHA256SUMS.txt": "s"})
+    monkeypatch.setattr(pr.updates, "fetch_latest", lambda: release)
+    monkeypatch.setattr(pr.updates, "download_asset", lambda r, name, folder: (r.version, name))
+    assert pr.latest_app() == ("9.9.9", "Orbida-iPhone.ipa")
+
+    def fail(*args):
+        raise pr.updates.UpdateError("no network")
+    monkeypatch.setattr(pr.updates, "download_asset", fail)
+    assert pr.latest_app() is None

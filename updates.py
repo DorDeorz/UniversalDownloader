@@ -35,6 +35,7 @@ CHANNELS = ("stable", "beta")
 CHECK_EVERY = 24 * 3600   # an automatic check asks GitHub at most once a day
 RELEASES_PAGE = f"https://github.com/{GITHUB_REPO}/releases/latest"
 SUMS_NAME = "SHA256SUMS.txt"
+IPHONE_APP = "Orbida-iPhone.ipa"  # installed by phone_renewal.py
 TIMEOUT = 20
 _TAG = re.compile(r"^" + re.escape(TAG_PREFIX) + r"(\d+)\.(\d+)\.(\d+)$")
 _VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
@@ -208,15 +209,19 @@ def check(current=__version__, opener=None, channel="stable", skipped="", cache_
 
 
 def download_installer(release, folder, progress=None, cancel_event=None, opener=None):
-    """Download the Windows installer of ``release`` into ``folder`` and verify it.
+    """Download and verify the Windows installer of ``release`` (see :func:`download_asset`)."""
+    return download_asset(release, installer_name(release.version), folder, progress, cancel_event, opener)
+
+
+def download_asset(release, name, folder, progress=None, cancel_event=None, opener=None):
+    """Download the file ``name`` of ``release`` into ``folder`` and verify it.
 
     ``progress(done_bytes, total_bytes)`` is called as data arrives (total
-    may be 0 when unknown). Returns the installer's path. The file is only
+    may be 0 when unknown). Returns the file's path. The file is only
     kept when its SHA-256 matches the release's SHA256SUMS.txt; any
     problem raises :class:`UpdateError` and removes the partial file.
     """
     opener = opener or _open
-    name = installer_name(release.version)
     url, sums_url = release.asset_url(name), release.asset_url(SUMS_NAME)
     if not url:
         raise UpdateError(f"The release has no {name}")

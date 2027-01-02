@@ -2,16 +2,18 @@
 
 use std::{
     net::{IpAddr, Ipv4Addr},
+    pin::Pin,
     time::Duration,
 };
 
 use idevice::{
-    IdeviceError, IdeviceService,
+    Idevice, IdeviceError, IdeviceService,
     afc::opcode::AfcFopenMode,
     house_arrest::HouseArrestClient,
     installation_proxy::InstallationProxyClient,
     lockdown::LockdownClient,
     misagent::MisagentClient,
+    pairing_file::PairingFile,
     provider::{IdeviceProvider, TcpProvider},
     usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdDevice},
 };
@@ -37,7 +39,25 @@ pub struct Phone {
     pub name: String,
     /// Its address on the Wi-Fi; None by cable.
     pub address: Option<String>,
-    provider: Box<dyn IdeviceProvider>,
+    pub link: Link,
+}
+
+/// The way to the phone, by cable or over the Wi-Fi.
+#[derive(Debug)]
+pub struct Link(Box<dyn IdeviceProvider>);
+
+impl IdeviceProvider for Link {
+    fn connect(&self, port: u16) -> Pin<Box<dyn Future<Output = Result<Idevice, IdeviceError>> + Send>> {
+        self.0.connect(port)
+    }
+
+    fn label(&self) -> &str {
+        self.0.label()
+    }
+
+    fn get_pairing_file(&self) -> Pin<Box<dyn Future<Output = Result<PairingFile, IdeviceError>> + Send>> {
+        self.0.get_pairing_file()
+    }
 }
 
 fn failure(e: IdeviceError) -> Failure {
@@ -166,7 +186,7 @@ async fn open(provider: Box<dyn IdeviceProvider>, udid: &str, address: Option<St
         })?,
         Err(_) => return Err(Failure::new("no_phone", "the phone did not answer")),
     };
-    Ok(Phone { udid: udid.to_owned(), name, address, provider })
+    Ok(Phone { udid: udid.to_owned(), name, address, link: Link(provider) })
 }
 
 impl Phone {
@@ -177,8 +197,8 @@ impl Phone {
             return;
         }
         let work = async {
-            let mut lockdown = LockdownClient::connect(&*self.provider).await?;
-            lockdown.start_session(&self.provider.get_pairing_file().await?).await?;
+            let mut lockdown = LockdownClient::connect(&self.link).await?;
+            lockdown.start_session(&self.link.get_pairing_file().await?).await?;
             let domain = Some("com.apple.mobile.wireless_lockdown");
             lockdown.set_value("EnableWifiConnections", Value::Boolean(true), domain).await
         };
@@ -188,7 +208,7 @@ impl Phone {
     /// The bundle id Orbida has on this phone.
     pub async fn app(&self) -> Outcome<String> {
         let apps = patiently!({
-            let mut proxy = InstallationProxyClient::connect(&*self.provider).await?;
+            let mut proxy = InstallationProxyClient::connect(&self.link).await?;
             proxy.get_apps(Some("User"), None).await
         })?;
         let ours = |id: &&String| id.strip_prefix(APP).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
@@ -198,7 +218,7 @@ impl Phone {
     }
 
     async fn profiles(&self) -> Outcome<Vec<Profile>> {
-        let all = patiently!(MisagentClient::connect(&*self.provider).await?.copy_all().await)?;
+        let all = patiently!(MisagentClient::connect(&self.link).await?.copy_all().await)?;
         Ok(all.into_iter().filter_map(Profile::parse).collect())
     }
 
@@ -210,17 +230,21 @@ impl Phone {
 
     /// Gives the phone the profile and checks that it kept it.
     pub async fn send(&self, profile: &Profile, bundle: &str) -> Outcome<()> {
-        patiently!(MisagentClient::connect(&*self.provider).await?.install(profile.data.clone()).await)?;
+        patiently!(MisagentClient::connect(&self.link).await?.install(profile.data.clone()).await)?;
         if !self.profiles().await?.iter().any(|p| p.uuid() == profile.uuid()) {
             return Err(Failure::new("phone", "the phone did not keep the new profile"));
         }
-        let note = self.leave_note(bundle, profile.expires_unix());
-        timeout(PATIENCE, note).await.ok(); // the app then counts from the day it was installed
+        self.tell_app(bundle, profile).await;
         Ok(())
     }
 
+    /// Lets the app know its new date. Not worth failing for: it then counts from its own profile.
+    pub async fn tell_app(&self, bundle: &str, profile: &Profile) {
+        timeout(PATIENCE, self.leave_note(bundle, profile.expires_unix())).await.ok();
+    }
+
     async fn leave_note(&self, bundle: &str, expires: u64) -> Result<(), IdeviceError> {
-        let house = HouseArrestClient::connect(&*self.provider).await?;
+        let house = HouseArrestClient::connect(&self.link).await?;
         let mut files = house.vend_container(bundle).await?;
         let mut note = files.open(MARKER, AfcFopenMode::WrOnly).await?;
         note.write_entire(expires.to_string().as_bytes()).await?;

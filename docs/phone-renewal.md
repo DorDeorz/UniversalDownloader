@@ -6,13 +6,17 @@ same Wi-Fi: **iPhone** › **Renew on iPhone**.
 
 ## Setting it up (once)
 
-1. Install the iPhone app with [iloader](https://iloader.app) (**Import IPA**). Use one
-   installer only: AltStore, SideStore and iloader revoke each other's certificate when they
-   share an Apple account, and the app then closes when it is opened.
-2. The PC needs Apple's device service, which iloader needs too: "Apple Devices" from the
-   Microsoft Store, or iTunes.
-3. Connect the iPhone by cable and unlock it. In Orbida open **iPhone** › **Renew on iPhone**,
-   sign in with the Apple account the app was installed with, and enter the code Apple sends.
+1. The PC needs Apple's device service: "Apple Devices" from the Microsoft Store, or iTunes.
+2. Connect the iPhone by cable, unlock it and tap **Trust**. In Orbida open **iPhone** › **Renew on
+   iPhone** and sign in with an Apple account.
+3. Press **Install on iPhone** and enter the code Apple sends. The app comes from the newest release; when
+   that cannot be reached, Orbida asks for the `.ipa`. On the iPhone, trust the account (Settings › General ›
+   VPN & Device Management) and turn on Developer Mode (Settings › Privacy & Security).
+
+If the app is there already (installed with [iloader](https://iloader.app), for example), sign in with the
+account it was installed with and press **Connect and renew** instead. Installing needs a certificate, and
+Apple allows few of them: Orbida asks before it revokes one that another program made, because apps signed
+with that one then stop opening. AltStore, SideStore and iloader do the same to Orbida's.
 
 From then on Windows starts Orbida every hour without a window (a task named "Orbida iPhone" in Task
 Scheduler; the switch in the same window turns it off). It renews when less than 4 days are left. The PC
@@ -25,7 +29,7 @@ or Apple wants a new code.
   (Apple sign-in) and [idevice](https://github.com/jkcoxson/idevice) (the phone). `phone_renewal.py` starts
   it for each renewal and talks to it in JSON lines; the protocol is at the top of `src/main.rs`.
 - It asks Apple for a new provisioning profile for the app that is on the phone and sends only that.
-  It makes and revokes no certificate and reinstalls nothing. When the certificate the app is signed
+  Renewing makes and revokes no certificate and reinstalls nothing. When the certificate the app is signed
   with is gone, a profile cannot help: the app has to be installed again, and the window says so.
 - It leaves the new date in the app's container (`Library/renewed-until.txt`), which the iPhone app shows.
 - The first renewal by cable turns on the phone's Wi-Fi connection for this PC, as "Show this iPhone when
